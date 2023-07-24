@@ -65,7 +65,7 @@ const ManageController = () => {
 
   return (
     <div>
-      <SubHeading>{t("manage_nfts.update.controller.title")}</SubHeading>
+      <SubHeading>{t("world_deployer.controller.title")}</SubHeading>
       <Space />
 
       <div className="flex w-full flex-col gap-12 md:flex-row">
@@ -74,13 +74,13 @@ const ManageController = () => {
             control={addControllerControl}
             name="principal"
             placeholder={t(
-              "manage_nfts.update.controller.add.input_placeholder",
+              "world_deployer.controller.add.input_placeholder",
             )}
             min={0}
           />
 
           <Button size="big" rightArrow isLoading={isLoadingAddController}>
-            {t("manage_nfts.update.controller.add.button")}
+            {t("world_deployer.controller.add.button")}
           </Button>
         </Form>
 
@@ -89,13 +89,13 @@ const ManageController = () => {
             control={removeControllerControll}
             name="principal"
             placeholder={t(
-              "manage_nfts.update.controller.remove.input_placeholder",
+              "world_deployer.controller.remove.input_placeholder",
             )}
             min={0}
           />
 
           <Button size="big" rightArrow isLoading={isLoadingRemoveController}>
-            {t("manage_nfts.update.controller.remove.button")}
+            {t("world_deployer.controller.remove.button")}
           </Button>
         </Form>
       </div>
