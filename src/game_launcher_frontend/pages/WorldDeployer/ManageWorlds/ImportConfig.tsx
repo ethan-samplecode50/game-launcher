@@ -16,7 +16,7 @@ const scheme = z.object({
 
 type Data = z.infer<typeof scheme>;
 
-const ImportUser = () => {
+const ImportConfig = () => {
   const { canisterId } = useParams();
 
   const { t } = useTranslation();
@@ -69,4 +69,4 @@ const ImportUser = () => {
   );
 };
 
-export default ImportUser;
+export default ImportConfig;
