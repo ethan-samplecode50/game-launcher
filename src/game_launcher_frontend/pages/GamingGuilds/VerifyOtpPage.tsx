@@ -69,6 +69,7 @@ const VerifyOtpPage = () => {
 
     const close = (): void => {
         setState({ isOpen: false });
+        navigate(navPaths.gaming_guilds);
     };
 
     const { data: result = "", mutate: verifyEmail, isLoading: isLoadingVerifyEmail } = useVerifyEmail();
