@@ -37,7 +37,7 @@ module {
     };
 
     public type ActionArg = {
-        actionId : Text; 
+        actionId : Text;
         fields : [TGlobal.Field];
     };
 
@@ -52,8 +52,7 @@ module {
         metadata : Text;
     };
     //ENTITY ACTION OUTCOMES TYPES
-    public type DeleteEntity = {
-    };
+    public type DeleteEntity = {};
     public type DeleteField = {
         fieldName : Text;
     };
@@ -61,7 +60,7 @@ module {
         fieldName : Text;
         fieldValue : { #number : Float; #formula : Text };
     };
-    
+
     public type SetText = {
         fieldName : Text;
         fieldValue : Text;
@@ -88,6 +87,14 @@ module {
         fieldValue : { #number : Float; #formula : Text };
     };
 
+    public type DecrementActionCount = {
+        value : { #number : Float; #formula : Text };
+    };
+
+    public type UpdateActionType = {
+        #decrementActionCount : DecrementActionCount;
+    };
+
     public type UpdateEntityType = {
         #deleteEntity : DeleteEntity;
         #renewTimestamp : RenewTimestamp;
@@ -97,24 +104,38 @@ module {
         #incrementNumber : IncrementNumber;
         #addToList : AddToList;
         #removeFromList : RemoveFromList;
-        #deleteField : DeleteField
+        #deleteField : DeleteField;
     };
 
     //ENTITY ACTION OUTCOMES
-    public type UpdateEntity  = {
+    public type UpdateEntity = {
         wid : ?TGlobal.worldId;
         eid : TGlobal.entityId;
         updates : [UpdateEntityType];
     };
 
+    public type UpdateAction = {
+        aid : TGlobal.actionId;
+        updates : [UpdateActionType];
+    };
 
     //OUTCOMES
+    public type ActionOutcomeHistory = {
+        option : {
+            #transferIcrc : TransferIcrc;
+            #mintNft : MintNft;
+            #updateEntity : UpdateEntity;
+            #updateAction : UpdateAction;
+        };
+        appliedAt : Nat;
+    };
     public type ActionOutcomeOption = {
         weight : Float;
         option : {
             #transferIcrc : TransferIcrc;
             #mintNft : MintNft;
-            #updateEntity  : UpdateEntity ;
+            #updateEntity : UpdateEntity;
+            #updateAction : UpdateAction;
         };
     };
     public type ActionOutcome = {
@@ -126,20 +147,26 @@ module {
 
     public type ActionConstraint = {
         timeConstraint : ?{
-            actionTimeInterval : ? {
+            actionTimeInterval : ?{
                 intervalDuration : Nat;
                 actionsPerInterval : Nat;
             };
+            actionStartTimestamp : ?Nat;
             actionExpirationTimestamp : ?Nat;
+            actionHistory : [{
+                #transferIcrc : TransferIcrc;
+                #mintNft : MintNft;
+                #updateEntity : UpdateEntity;
+                #updateAction : UpdateAction;
+            }];
         };
         entityConstraint : [TConstraints.EntityConstraint];
-        icrcConstraint: [TConstraints.IcrcTx];
-        nftConstraint: [TConstraints.NftTx];
+        icrcConstraint : [TConstraints.IcrcTx];
+        nftConstraint : [TConstraints.NftTx];
     };
 
     //ACTIONS
-    public type SubAction =
-    {
+    public type SubAction = {
         actionConstraint : ?ActionConstraint;
         actionResult : ActionResult;
     };
@@ -151,8 +178,7 @@ module {
         worldAction : ?SubAction;
     };
 
-    public type ActionReturn =
-    {
+    public type ActionReturn = {
         callerPrincipalId : Text;
         targetPrincipalId : Text;
         worldPrincipalId : Text;
