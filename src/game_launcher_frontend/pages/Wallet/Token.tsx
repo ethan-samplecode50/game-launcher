@@ -110,7 +110,7 @@ const Token = () => {
                                                                         Dissolve
                                                                     </Button> : (userStakeData?.dissolvedAt == 0n && userStakeData?.stakedAt != 0n) ?
                                                                         <Button className="text-xs mr-2 h-10 mt-2" onClick={() => { onDissolveClick() }}>
-                                                                            Dissolve {(userStakeData?.amount == 10000000000n) ? "ELITE" : "PRO"}
+                                                                            Dissolve {(userStakeData?.amount == 8000000000000n) ? "ELITE" : "PRO"}
                                                                         </Button> :
                                                                         <Button isLoading={isDisburseLoading} className="mr-2 h-10 mt-2" onClick={() => { mutateDisburse() }}>
                                                                             Disburse

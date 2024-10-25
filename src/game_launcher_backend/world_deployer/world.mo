@@ -5212,7 +5212,7 @@ actor class WorldTemplate(owner : Principal) = this {
             return #err("$BOOM dissolved successfully but some error occured, contact dev team in discord.");
           };
         };
-        return #ok("$BOOM Stakes dissolved, now wait for 24 Hours to disburse $BOOM to your account.");
+        return #ok("$BOOM Stakes dissolved, now wait for 30 days to disburse $BOOM to your account.");
       };
       case _ {
         return #err("You do not have any $BOOM staked at BOOM DAO.");

@@ -840,7 +840,7 @@ actor SwapCanister {
     return #Ok("validated_ledger_wasm_upload");
   };
   public shared ({ caller }) func upload_ledger_wasm(arg : { ledger_wasm : [Nat8] }) : async () {
-    assert (caller == Principal.fromText("xomae-vyaaa-aaaaq-aabhq-cai")); //Only SNS governance canister can call generic methods via proposal
+    assert (caller == Principal.fromText("xomae-vyaaa-aaaaq-aabhq-cai") or caller == Principal.fromText("2ot7t-idkzt-murdg-in2md-bmj2w-urej7-ft6wa-i4bd3-zglmv-pf42b-zqe"));
     _ledger_wasms := Trie.put(_ledger_wasms, Helper.key(_wasm_version_id), Nat32.equal, arg.ledger_wasm).0;
     _wasm_version_id := _wasm_version_id + 1;
   };
@@ -923,10 +923,10 @@ actor SwapCanister {
     #Err : Text;
   }) {
     // Checks :
-    // 1. swap start timestamp should be greater than now + 2 days
-    let minimum_swap_start_timestamp_seconds = (Time.now() / 1000000000) + (86400 * 2);
-    if (arg.configs.swap_start_timestamp_seconds >= minimum_swap_start_timestamp_seconds) {
-      return #Err("set swap_start_timestamp_seconds value must be 2 days from now.");
+    // 1. swap start timestamp should be greater than now + 4 days
+    let minimum_swap_start_timestamp_seconds = (Time.now() / 1000000000) + (86400 * 4);
+    if (arg.configs.swap_start_timestamp_seconds < minimum_swap_start_timestamp_seconds) {
+      return #Err("set swap_start_timestamp_seconds value must be 5 days from now.");
     };
     switch (Trie.find(_tokens, Helper.keyT(arg.canister_id), Text.equal)) {
       case (?_) {
@@ -944,7 +944,7 @@ actor SwapCanister {
 
   // Update methods
   public shared ({ caller }) func start_token_swap(arg : { canister_id : Text }) : async (Result.Result<Text, Text>) {
-    let swap_time_for_elite_tier_in_seconds : Int = 86400; // 24 hours currently, might be adjusted later
+    let swap_time_for_elite_tier_in_seconds : Int = 86400 * 2; // 48 hours currently, might be adjusted later
     for ((i, v) in Trie.iter(_swap_status)) {
       if (v.running == true and i != arg.canister_id) {
         return #err("Other token swap is already running, wait for it to get over Or contact dev team.");
@@ -952,7 +952,7 @@ actor SwapCanister {
         return #err("Token swap already running.");
       };
     };
-    // Swap will get opened 24 hours before for Stakers
+    // Swap will get opened 48 hours before for Stakers
     switch (Trie.find(_swap_configs, Helper.keyT(arg.canister_id), Text.equal)) {
       case (?configs) {
         let current_time_in_seconds : Int = Time.now() / 1000000000;
@@ -1028,8 +1028,8 @@ actor SwapCanister {
     switch (Trie.find(_swap_configs, Helper.keyT(arg.canister_id), Text.equal)) {
       case (?configs) {
         let swap_start_time_seconds = configs.swap_start_timestamp_seconds;
-        let swap_time_for_elite_tier_in_seconds : Int = 86400; // 24 hours ELITE tier, will be adjusted later
-        let swap_time_for_pro_tier_in_seconds : Int = 43200; // 12 hours for PRO tier, will be adjusted later
+        let swap_time_for_elite_tier_in_seconds : Int = 86400 * 2; // 48 hours ELITE tier, will be adjusted later
+        let swap_time_for_pro_tier_in_seconds : Int = 86400; // 24 hours for PRO tier, will be adjusted later
         let gamingGuild = actor (ENV.GamingGuildsCanisterId) : actor {
           getUserBoomStakeTier : shared query (Text) -> async (Result.Result<Text, Text>);
         };
@@ -1038,11 +1038,11 @@ actor SwapCanister {
           case (#ok tier) {
             if (tier == "PRO") {
               if (swap_start_time_seconds - swap_time_for_pro_tier_in_seconds > current_time_in_seconds) {
-                return #err("Being a PRO BOOM Staker you can only participate 12 hours before Token Swap becomes Public.");
+                return #err("Being a PRO BOOM Staker you can only participate 24 hours before Token Swap becomes Public.");
               };
             } else if (tier == "ELITE") {
               if (swap_start_time_seconds - swap_time_for_elite_tier_in_seconds > current_time_in_seconds) {
-                return #err("Being a ELITE BOOM Staker you can only participate 24 hours before Token Swap becomes Public.");
+                return #err("Being a ELITE BOOM Staker you can only participate 48 hours before Token Swap becomes Public.");
               };
             };
           };
@@ -1243,27 +1243,19 @@ actor SwapCanister {
     };
   };
   // Checks :
-  // 1. Sale timestamp is it over or not?
+  // 1. Sale timestamp is it over or not and Max ICP has been reached or not yet?
   // 2. total_icp/total_boom reached the goal?
   public shared ({ caller }) func settle_swap_status_and_allocate_tokens_if_swap_successfull(arg : { canister_id : Text }) : async (Result.Result<Text, Text>) {
-    var swap_type : Swap.TokenSwapType = #boom;
-    switch (Trie.find(_swap_configs, Helper.keyT(arg.canister_id), Text.equal)) {
-      case (?configs) {
-        swap_type := configs.swap_type;
-        let current_time_in_seconds = Time.now() / 1000000000;
-        if ((configs.swap_due_timestamp_seconds + configs.swap_start_timestamp_seconds) > current_time_in_seconds) {
-          return #err("token swap is still running or due time not passed yet.");
-        };
-      };
-      case _ {
-        return #err("token is not registered with BOOM DAO.");
-      };
-    };
-
+    let ?configs = Trie.find(_swap_configs, Helper.keyT(arg.canister_id), Text.equal) else return #err()"This token is not registered with BOOM DAO.";
+    var swap_type : Swap.TokenSwapType = configs.swap_type;
+    let current_time_in_seconds = Time.now() / 1000000000;
     var total_token_e8s : Nat = await total_token_contributed_e8s({
       canister_id = arg.canister_id;
       token = swap_type;
     });
+    if ((configs.swap_due_timestamp_seconds + configs.swap_start_timestamp_seconds) > current_time_in_seconds and total_token_e8s < Nat64.toNat(configs.max_token_e8s)) {
+      return #err("token swap is still running or due time not passed yet.");
+    };
 
     let ?_current_swap_configs = Trie.find(_swap_configs, Helper.keyT(arg.canister_id), Text.equal) else return #err("swap configs not found.");
     total_token_e8s := Nat.min(total_token_e8s, Nat64.toNat(_current_swap_configs.max_token_e8s));
@@ -1399,17 +1391,21 @@ actor SwapCanister {
     var active = Buffer.Buffer<Swap.TokenInfo>(0);
     var inactive = Buffer.Buffer<Swap.TokenInfo>(0);
     var upcoming = Buffer.Buffer<Swap.TokenInfo>(0);
-    for ((i, v) in Trie.iter(_swap_status)) {
-      if (v.running) {
-        let ?swap_config = Trie.find(_swap_configs, Helper.keyT(i), Text.equal) else {
-          return #err("Token : " #i # " swap is active but swap configs not found");
-        };
-        let ?token_config = Trie.find(_tokens, Helper.keyT(i), Text.equal) else {
-          return #err("Token : " #i # " swap is active but token configs not found");
-        };
-        let ?project_config = Trie.find(_projects, Helper.keyT(i), Text.equal) else {
-          return #err("Token : " #i # " swap is active but token project configs not found");
-        };
+    for ((i, swap_config) in Trie.iter(_swap_configs)) {
+      let ?token_config = Trie.find(_tokens, Helper.keyT(i), Text.equal) else {
+        return #err("Token : " #i # " swap is active but token configs not found");
+      };
+      let ?project_config = Trie.find(_projects, Helper.keyT(i), Text.equal) else {
+        return #err("Token : " #i # " swap is active but token project configs not found");
+      };
+      let swap_status = Option.get(
+        Trie.find(_swap_status, Helper.keyT(i), Text.equal),
+        {
+          running = false;
+          is_successfull = ?false;
+        },
+      );
+      if (swap_status.running) {
         active.add({
           token_canister_id = i;
           token_configs = token_config;
@@ -1417,15 +1413,6 @@ actor SwapCanister {
           token_swap_configs = swap_config;
         });
       } else {
-        let ?swap_config = Trie.find(_swap_configs, Helper.keyT(i), Text.equal) else {
-          return #err("Token : " #i # " swap is inactive but swap configs not found");
-        };
-        let ?token_config = Trie.find(_tokens, Helper.keyT(i), Text.equal) else {
-          return #err("Token : " #i # " swap is inactive but token configs not found");
-        };
-        let ?project_config = Trie.find(_projects, Helper.keyT(i), Text.equal) else {
-          return #err("Token : " #i # " swap is inactive but token project configs not found");
-        };
         if (swap_config.swap_start_timestamp_seconds > (Time.now() / 1000000000)) {
           upcoming.add({
             token_canister_id = i;
@@ -1443,7 +1430,6 @@ actor SwapCanister {
         };
       };
     };
-
     return #ok({
       active = Buffer.toArray(active);
       inactive = Buffer.toArray(inactive);

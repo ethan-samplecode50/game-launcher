@@ -79,13 +79,13 @@ export const useGetTokenInfo = (): UseQueryResult<Array<LaunchCardProps>> => {
                             pro: true,
                             public: true
                         }
-                    } else if (current_time_seconds + 43200n >= swap_time_seconds) {
+                    } else if (current_time_seconds + 86400n >= swap_time_seconds) {
                         whitelist_detail = {
                             elite: true,
                             pro: true,
                             public: false
                         }
-                    } else if (current_time_seconds + 86400n >= swap_time_seconds) {
+                    } else if (current_time_seconds + 172800n >= swap_time_seconds) {
                         whitelist_detail = {
                             elite: true,
                             pro: false,
@@ -266,10 +266,10 @@ export const useGetTokenInfo = (): UseQueryResult<Array<LaunchCardProps>> => {
 };
 
 function isTokenSwapTypeBOOM(data: { 'icp': null } | { 'boom': null }): data is { 'boom': null } {
-    return ((data as { 'boom': null }) !== undefined);
+    return ((data as { 'boom': null }) == undefined);
 }
 function isTokenSwapTypeICP(data: { 'icp': null } | { 'boom': null }): data is { 'icp': null } {
-    return ((data as { 'icp': null }) !== undefined);
+    return ((data as { 'icp': null }) == undefined);
 }
 
 export const useGetAllTokensInfo = (): UseQueryResult<Array<LaunchCardProps>> => {
@@ -298,13 +298,13 @@ export const useGetAllTokensInfo = (): UseQueryResult<Array<LaunchCardProps>> =>
                             pro: true,
                             public: true
                         }
-                    } else if (current_time_seconds + 43200n >= swap_time_seconds) {
+                    } else if (current_time_seconds + 86400n >= swap_time_seconds) {
                         whitelist_detail = {
                             elite: true,
                             pro: true,
                             public: false
                         }
-                    } else if (current_time_seconds + 86400n >= swap_time_seconds) {
+                    } else if (current_time_seconds + 172800n >= swap_time_seconds) {
                         whitelist_detail = {
                             elite: true,
                             pro: false,
@@ -646,13 +646,13 @@ export const useGetWhitelistDetails = (): UseQueryResult<WhitelistDetails> => {
                             pro: true,
                             public: true
                         }
-                    } else if (current_time_seconds + 43200n >= swap_time_seconds) {
+                    } else if (current_time_seconds + 86400n >= swap_time_seconds) {
                         res = {
                             elite: true,
                             pro: true,
                             public: false
                         }
-                    } else if (current_time_seconds + 86400n >= swap_time_seconds) {
+                    } else if (current_time_seconds + 172800n >= swap_time_seconds) {
                         res = {
                             elite: true,
                             pro: false,
@@ -702,13 +702,13 @@ export const useGetParticipationEligibility = (): UseQueryResult<boolean> => {
                             pro: true,
                             public: true
                         }
-                    } else if (current_time_seconds + 43200n >= swap_time_seconds) {
+                    } else if (current_time_seconds + 86400n >= swap_time_seconds) {
                         res = {
                             elite: true,
                             pro: true,
                             public: false
                         }
-                    } else if (current_time_seconds + 86400n >= swap_time_seconds) {
+                    } else if (current_time_seconds + 172800n >= swap_time_seconds) {
                         res = {
                             elite: true,
                             pro: false,

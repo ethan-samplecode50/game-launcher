@@ -95,71 +95,14 @@ const LaunchpadProject = () => {
                                                         {activeTab === 2 && (
                                                             <div className="text-base">
                                                                 <div className="mb-8">{project.tokenAllocation}</div>
-                                                                <div className="mb-4 text-lg font-semibold underline">Below is the percentage token allocation :-</div>
+                                                                <div className="mb-4 text-lg font-semibold underline">Below is the percentage token allocation</div>
                                                                 <div className="mb-4">
                                                                     <div className="font-semibold text-lg">Token Sale Allocation</div>
                                                                     <div>
-                                                                        {String(swap.supply_configs.gaming_guilds.icrc / 100000000n)} {token.symbol + " - "}
-                                                                        {
+                                                                        {String(swap.supply_configs.participants.icrc / 100000000n)} {token.symbol}
+                                                                        {/* {
                                                                             String(getSupplyPercent(swap.swapType, swap.supply_configs).gaming_guilds) + "%"
-                                                                        }
-                                                                    </div>
-                                                                </div>
-
-                                                                <div className="mb-4">
-                                                                    <div className="font-semibold text-lg">BOOM Gaming Guilds Allocation</div>
-                                                                    <div>
-                                                                        {(swap.swapType == "BOOM") ?
-                                                                            String(swap.supply_configs.gaming_guilds.boom / 100000000n) + " BOOM - " :
-                                                                            String(swap.supply_configs.gaming_guilds.icp / 100000000n) + " ICP - "
-                                                                        }
-                                                                        {
-                                                                            String(getSupplyPercent(swap.swapType, swap.supply_configs).gaming_guilds) + "%"
-                                                                        }
-                                                                    </div>
-                                                                    <div>
-                                                                        {String(swap.supply_configs.gaming_guilds.icrc / 100000000n)} {token.symbol + " - "}
-                                                                        {
-                                                                            String(getSupplyPercent(swap.swapType, swap.supply_configs).gaming_guilds) + "%"
-                                                                        }
-                                                                    </div>
-                                                                </div>
-
-                                                                <div className="mb-4">
-                                                                    <div className="font-semibold text-lg">Project Team Allocation</div>
-                                                                    <div>
-                                                                        {(swap.swapType == "BOOM") ?
-                                                                            String(swap.supply_configs.team.boom / 100000000n) + " BOOM - " :
-                                                                            String(swap.supply_configs.team.icp / 100000000n) + " ICP - "
-                                                                        }
-                                                                        {
-                                                                            String(getSupplyPercent(swap.swapType, swap.supply_configs).team) + "%"
-                                                                        }
-                                                                    </div>
-                                                                    <div>
-                                                                        {String(swap.supply_configs.team.icrc / 100000000n)} {token.symbol + " - "}
-                                                                        {
-                                                                            String(getSupplyPercent(swap.swapType, swap.supply_configs).team) + "%"
-                                                                        }
-                                                                    </div>
-                                                                </div>
-
-                                                                <div className="mb-4">
-                                                                    <div className="font-semibold text-lg">BOOM DAO Treasury Allocation</div>
-                                                                    <div>
-                                                                        {(swap.swapType == "BOOM") ?
-                                                                            String(swap.supply_configs.boom_dao_treasury.boom / 100000000n) + " BOOM - " :
-                                                                            String(swap.supply_configs.boom_dao_treasury.icp / 100000000n) + " ICP - "
-                                                                        }
-                                                                        {
-                                                                            String(getSupplyPercent(swap.swapType, swap.supply_configs).boom_dao_treasury) + "%"
-                                                                        }
-                                                                    </div>
-                                                                    <div>
-                                                                        {String(swap.supply_configs.boom_dao_treasury.icrc / 100000000n)} {token.symbol + " - "}
-                                                                        {
-                                                                            String(getSupplyPercent(swap.swapType, swap.supply_configs).boom_dao_treasury) + "%"
-                                                                        }
+                                                                        } */}
                                                                     </div>
                                                                 </div>
 
@@ -167,18 +110,75 @@ const LaunchpadProject = () => {
                                                                     <div className="font-semibold text-lg">Liquidity Pool Allocation</div>
                                                                     <div>
                                                                         {(swap.swapType == "BOOM") ?
-                                                                            String(swap.supply_configs.liquidity_pool.boom / 100000000n) + " BOOM - " :
-                                                                            String(swap.supply_configs.liquidity_pool.icp / 100000000n) + " ICP - "
+                                                                            String(swap.supply_configs.liquidity_pool.boom / 100000000n) + " BOOM" :
+                                                                            String(swap.supply_configs.liquidity_pool.icp / 100000000n) + " ICP"
                                                                         }
-                                                                        {
+                                                                        {/* {
                                                                             String(getSupplyPercent(swap.swapType, swap.supply_configs).liquidity_pool) + "%"
-                                                                        }
+                                                                        } */}
                                                                     </div>
                                                                     <div>
-                                                                        {String(swap.supply_configs.liquidity_pool.icrc / 100000000n)} {token.symbol + " - "}
-                                                                        {
+                                                                        {String(swap.supply_configs.liquidity_pool.icrc / 100000000n)} {token.symbol}
+                                                                        {/* {
                                                                             String(getSupplyPercent(swap.swapType, swap.supply_configs).liquidity_pool) + "%"
+                                                                        } */}
+                                                                    </div>
+                                                                </div>
+
+                                                                <div className="mb-4">
+                                                                    <div className="font-semibold text-lg">BOOM Gaming Guilds Allocation</div>
+                                                                    <div>
+                                                                        {(swap.swapType == "BOOM") ?
+                                                                            String(swap.supply_configs.gaming_guilds.boom / 100000000n) + " BOOM" :
+                                                                            String(swap.supply_configs.gaming_guilds.icp / 100000000n) + " ICP"
                                                                         }
+                                                                        {/* {
+                                                                            String(getSupplyPercent(swap.swapType, swap.supply_configs).gaming_guilds) + "%"
+                                                                        } */}
+                                                                    </div>
+                                                                    <div>
+                                                                        {String(swap.supply_configs.gaming_guilds.icrc / 100000000n)} {token.symbol}
+                                                                        {/* {
+                                                                            String(getSupplyPercent(swap.swapType, swap.supply_configs).gaming_guilds) + "%"
+                                                                        } */}
+                                                                    </div>
+                                                                </div>
+
+                                                                <div className="mb-4">
+                                                                    <div className="font-semibold text-lg">Project Team Allocation</div>
+                                                                    <div>
+                                                                        {(swap.swapType == "BOOM") ?
+                                                                            String(swap.supply_configs.team.boom / 100000000n) + " BOOM" :
+                                                                            String(swap.supply_configs.team.icp / 100000000n) + " ICP"
+                                                                        }
+                                                                        {/* {
+                                                                            String(getSupplyPercent(swap.swapType, swap.supply_configs).team) + "%"
+                                                                        } */}
+                                                                    </div>
+                                                                    <div>
+                                                                        {String(swap.supply_configs.team.icrc / 100000000n)} {token.symbol}
+                                                                        {/* {
+                                                                            String(getSupplyPercent(swap.swapType, swap.supply_configs).team) + "%"
+                                                                        } */}
+                                                                    </div>
+                                                                </div>
+
+                                                                <div className="mb-4">
+                                                                    <div className="font-semibold text-lg">BOOM DAO Treasury Allocation</div>
+                                                                    <div>
+                                                                        {(swap.swapType == "BOOM") ?
+                                                                            String(swap.supply_configs.boom_dao_treasury.boom / 100000000n) + " BOOM" :
+                                                                            String(swap.supply_configs.boom_dao_treasury.icp / 100000000n) + " ICP"
+                                                                        }
+                                                                        {/* {
+                                                                            String(getSupplyPercent(swap.swapType, swap.supply_configs).boom_dao_treasury) + "%"
+                                                                        } */}
+                                                                    </div>
+                                                                    <div>
+                                                                        {String(swap.supply_configs.boom_dao_treasury.icrc / 100000000n)} {token.symbol}
+                                                                        {/* {
+                                                                            String(getSupplyPercent(swap.swapType, swap.supply_configs).boom_dao_treasury) + "%"
+                                                                        } */}
                                                                     </div>
                                                                 </div>
                                                             </div>

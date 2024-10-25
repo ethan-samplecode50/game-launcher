@@ -393,7 +393,7 @@ const LaunchCard = ({
             </Center>
             {
                 (canisterId != undefined) ? <div className="mt-4 pt-2 text-center bg-white rounded-xl pt-5 pb-5">
-                    <div className="dark:text-black text-white text-xl font-bold">SALE OPENS 24 HOUR EARLY FOR ELITE STAKERS AND 12 HOUR EARLY FOR PRO STAKERS</div>
+                    <div className="dark:text-black text-white text-xl font-bold">SALE OPENS 48 HOURS EARLY FOR ELITE STAKERS AND 24 HOURS EARLY FOR PRO STAKERS</div>
                     {
                         (isStakingTierLoading) ? <Loader className="w-8 h-8 mt-4 mx-auto"></Loader> :
                             (stakingTier == "") ? <Button size="big" className="mx-auto !text-base !py-2.5 !mt-4 !rounded-xl yellow-red-gradient-bg !text-white !font-semibold !px-6" onClick={(e) => {

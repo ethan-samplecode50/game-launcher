@@ -1631,13 +1631,13 @@ export const useGetWhitelistDetails = (): UseQueryResult<WhitelistDetails> => {
                             pro: true,
                             public: true
                         }
-                    } else if (current_time_seconds + 43200n >= swap_time_seconds) {
+                    } else if (current_time_seconds + 86400n >= swap_time_seconds) {
                         res = {
                             elite: true,
                             pro: true,
                             public: false
                         }
-                    } else if (current_time_seconds + 86400n >= swap_time_seconds) {
+                    } else if (current_time_seconds + 172800n >= swap_time_seconds) {
                         res = {
                             elite: true,
                             pro: false,
@@ -1687,13 +1687,13 @@ export const useGetParticipationEligibility = (): UseQueryResult<boolean> => {
                             pro: true,
                             public: true
                         }
-                    } else if (current_time_seconds + 43200n >= swap_time_seconds) {
+                    } else if (current_time_seconds + 86400n >= swap_time_seconds) {
                         res = {
                             elite: true,
                             pro: true,
                             public: false
                         }
-                    } else if (current_time_seconds + 86400n >= swap_time_seconds) {
+                    } else if (current_time_seconds + 172800n >= swap_time_seconds) {
                         res = {
                             elite: true,
                             pro: false,
