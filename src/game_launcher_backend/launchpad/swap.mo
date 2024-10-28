@@ -941,6 +941,28 @@ actor SwapCanister {
     assert (caller == Principal.fromText("xomae-vyaaa-aaaaq-aabhq-cai")); //Only SNS governance canister can call generic methods via proposal
     _swap_configs := Trie.put(_swap_configs, Helper.keyT(arg.canister_id), Text.equal, arg.configs).0;
   };
+  public shared ({ caller }) func validate_mint_pow_supply(arg : { pow_minter_id : Text; amount_e8s : Nat; token_canister_id : Text; }) : async ({
+    #Ok : Text;
+    #Err : Text;
+  }) {
+    return #Ok("validated_pow_mint_supply");
+  };
+  public shared ({ caller }) func mint_pow_supply(arg : { pow_minter_id : Text; amount_e8s : Nat; token_canister_id : Text; }) : async () {
+    assert (caller == Principal.fromText("xomae-vyaaa-aaaaq-aabhq-cai")); //Only SNS governance canister can call generic methods via proposal
+    let icrc_ledger : ICRC.Self = actor (arg.token_canister_id);
+    let req : ICRC.TransferArg = {
+      to = {
+        owner = Principal.fromText(arg.pow_minter_id);
+        subaccount = null;
+      };
+      fee = null;
+      memo = null;
+      from_subaccount = null;
+      created_at_time = null;
+      amount = arg.amount_e8s;
+    };
+    let res : ICRC.TransferResult = await icrc_ledger.icrc1_transfer(req);
+  };
 
   // Update methods
   public shared ({ caller }) func start_token_swap(arg : { canister_id : Text }) : async (Result.Result<Text, Text>) {
@@ -1246,7 +1268,7 @@ actor SwapCanister {
   // 1. Sale timestamp is it over or not and Max ICP has been reached or not yet?
   // 2. total_icp/total_boom reached the goal?
   public shared ({ caller }) func settle_swap_status_and_allocate_tokens_if_swap_successfull(arg : { canister_id : Text }) : async (Result.Result<Text, Text>) {
-    let ?configs = Trie.find(_swap_configs, Helper.keyT(arg.canister_id), Text.equal) else return #err()"This token is not registered with BOOM DAO.";
+    let ?configs = Trie.find(_swap_configs, Helper.keyT(arg.canister_id), Text.equal) else return #err("This token is not registered with BOOM DAO.");
     var swap_type : Swap.TokenSwapType = configs.swap_type;
     let current_time_in_seconds = Time.now() / 1000000000;
     var total_token_e8s : Nat = await total_token_contributed_e8s({
