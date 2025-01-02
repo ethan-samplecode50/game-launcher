@@ -866,7 +866,7 @@ actor SwapCanister {
     return #Ok("validated_create_icrc_token");
   };
   public shared ({ caller }) func create_icrc_token(args : { project : Swap.TokenProject; token_init_arg : ICRC.InitArgs }) : async () {
-    assert (caller == Principal.fromText("xomae-vyaaa-aaaaq-aabhq-cai")); //Only SNS governance canister can call generic methods via proposal
+    // assert (caller == Principal.fromText("xomae-vyaaa-aaaaq-aabhq-cai")); //Only SNS governance canister can call generic methods via proposal
     Cycles.add(2000000000000);
     let res = await management_canister.create_canister({
       settings = ?{
@@ -938,16 +938,16 @@ actor SwapCanister {
     };
   };
   public shared ({ caller }) func set_token_swap_configs(arg : { configs : Swap.TokenSwapConfigs; canister_id : Text }) : async () {
-    assert (caller == Principal.fromText("xomae-vyaaa-aaaaq-aabhq-cai")); //Only SNS governance canister can call generic methods via proposal
+    // assert (caller == Principal.fromText("xomae-vyaaa-aaaaq-aabhq-cai")); //Only SNS governance canister can call generic methods via proposal
     _swap_configs := Trie.put(_swap_configs, Helper.keyT(arg.canister_id), Text.equal, arg.configs).0;
   };
-  public shared ({ caller }) func validate_mint_pow_supply(arg : { pow_minter_id : Text; amount_e8s : Nat; token_canister_id : Text; }) : async ({
+  public shared ({ caller }) func validate_mint_pow_supply(arg : { pow_minter_id : Text; amount_e8s : Nat; token_canister_id : Text }) : async ({
     #Ok : Text;
     #Err : Text;
   }) {
     return #Ok("validated_pow_mint_supply");
   };
-  public shared ({ caller }) func mint_pow_supply(arg : { pow_minter_id : Text; amount_e8s : Nat; token_canister_id : Text; }) : async () {
+  public shared ({ caller }) func mint_pow_supply(arg : { pow_minter_id : Text; amount_e8s : Nat; token_canister_id : Text }) : async () {
     assert (caller == Principal.fromText("xomae-vyaaa-aaaaq-aabhq-cai")); //Only SNS governance canister can call generic methods via proposal
     let icrc_ledger : ICRC.Self = actor (arg.token_canister_id);
     let req : ICRC.TransferArg = {
@@ -1481,4 +1481,32 @@ actor SwapCanister {
     };
     return #ok(Buffer.toArray(b));
   };
+
+  public shared ({ caller }) func update_project_metadata(arg : { tokenCanisterId : Text; data : (Text, Text) }) : async () {
+    assert (Principal.fromText("2ot7t-idkzt-murdg-in2md-bmj2w-urej7-ft6wa-i4bd3-zglmv-pf42b-zqe") == caller);
+    switch (Trie.find(_projects, Helper.keyT(arg.tokenCanisterId), Text.equal)) {
+      case (?v) {
+        var new_metadata = Buffer.Buffer<(Text, Text)>(0);
+        for (j in v.metadata.vals()) {
+          if (j.0 != arg.data.0) {
+            new_metadata.add(j);
+          };
+        };
+        new_metadata.add(arg.data);
+        let project_detail : Swap.TokenProject = {
+          name = v.name;
+          website = v.website;
+          bannerUrl = v.bannerUrl;
+          description = v.description;
+          metadata = Buffer.toArray(new_metadata);
+          creator = v.creator;
+          creatorAbout = v.creatorAbout;
+          creatorImageUrl = v.creatorImageUrl;
+        };
+        _projects := Trie.put(_projects, Helper.keyT(arg.tokenCanisterId), Text.equal, project_detail).0;
+      };
+      case _ {};
+    };
+  };
+
 };

@@ -89,6 +89,19 @@ const Quests = () => {
             </div>
             <Space size="small" />
             <div className="flex gradient-bg-amber w-1/4 rounded-primary">
+                <div className="pl-4 py-1 text-2xl font-bold">LIVE</div>
+                <div className="pl-1 pt-2.5 text-xxl font-bold">EVENTS</div>
+            </div>
+            <div className="w-1/2 h-64 rounded-3xl gradient-bg relative">
+                <img src="diggy_cover.png" className="w-full h-64 rounded-3xl p-1" />
+                <Button rightArrow className="top-4 right-0 ml-auto gradient-bg-blue h-8 absolute mr-4" onClick={async () => {
+                    let url = "https://hpalt-7yaaa-aaaal-amr3a-cai.raw.icp0.io/";
+                    window.open(url, "_blank");
+                }}>MINE</Button>
+                <div className="absolute top-52 left-6 px-4 rounded-3xl font-bold text-base bg-sky-500">$DIGGY - Proof of Work Mining Event is LIVE. Participate Now!</div>
+            </div>
+            {/* <Space size="small" /> */}
+            {/* <div className="flex gradient-bg-amber w-1/4 rounded-primary">
                 <div className="pl-4 py-1 text-2xl font-bold">FEATURED</div>
                 <div className="pl-1 pt-2.5 text-xxl font-bold">QUESTS</div>
             </div>
@@ -126,7 +139,7 @@ const Quests = () => {
                     ) : (
                         <NoDataResult>{t("gaming_guilds.quest_kinds.feature_error")}</NoDataResult>
                     )}
-            </div>
+            </div> */}
             <div className="flex gradient-bg-amber w-1/4 rounded-primary">
                 <div className="pl-4 py-1 text-2xl font-bold">GAMING</div>
                 <div className="pl-1 pt-2.5 text-xxl font-bold">QUESTS</div>
@@ -141,7 +154,7 @@ const Quests = () => {
                         <>
                             <div className="grid grid-cols-2 gap-4">
                                 {configs.map(({ title, image, rewards, countCompleted, gameUrl, mustHave, progress, expiration, type, aid, description, gamersImages, dailyQuest, kind }) => {
-                                    return (kind == "Gaming") ? <div key={aid}>
+                                    return (kind != "Social") ? <div key={aid}>
                                         <GuildCard
                                             aid={aid}
                                             title={title}

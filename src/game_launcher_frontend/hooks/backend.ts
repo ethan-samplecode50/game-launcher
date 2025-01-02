@@ -72,6 +72,7 @@ export const swapCanisterId = "d6dgo-aaaaa-aaaap-akpqq-cai";
 // const guildsVerifierCanisterId = "jvcsg-6aaaa-aaaan-qeqvq-cai"
 // export const gamingGuildsCanisterId = "7d6va-pyaaa-aaaap-ahdxa-cai";
 // const gamingGuildsWorldNodeCanisterId = "7e7tu-caaaa-aaaap-ahdxq-cai";
+// export const swapCanisterId = "d6dgo-aaaaa-aaaap-akpqq-cai";
 
 
 export const useWorldDeployerClient = async () => {

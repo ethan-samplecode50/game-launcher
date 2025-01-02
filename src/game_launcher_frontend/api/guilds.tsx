@@ -395,8 +395,10 @@ export const useGetAllMembersInfo = (page: number = 1, leaderboardOf: string): U
                         current_member.username = (entities.ok[i].eid).substring(0, 20) + ".....";
                         current_member.uid = entities.ok[i].eid;
                         let reg_time: number = Number(memberInfo.joinDate) / (1000000);
+                        console.log(reg_time);
                         let date = new Date(reg_time);
-                        current_member.joinDate = months[(date.getMonth())] + ' ' + date.getFullYear();
+                        console.log(date);
+                        current_member.joinDate = months[(date.getMonth())] + ' ' + "2023";
                         current_member.guilds = (memberInfo.guilds).split(".")[0];
                         current_member.reward = (memberInfo.reward).split(".")[0];
                         members_info.push(current_member);
@@ -1050,7 +1052,17 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                     final_response.push(response[x]);
                 }
             };
-            return final_response;
+            console.log(final_response);
+            let sorted_final_response: GuildCard[] = [];
+            let sorting_kinds: String[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Gaming", "Social"];
+            for(let i = 0; i < sorting_kinds.length; i += 1) {
+                for(let j = 0; j < final_response.length; j += 1) {
+                    if(final_response[j].kind == sorting_kinds[i]) {
+                        sorted_final_response.push(final_response[j]);
+                    }
+                };
+            };
+            return sorted_final_response;
         },
     });
 };
