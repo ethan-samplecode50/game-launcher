@@ -142,9 +142,9 @@ const getAllFieldsOfConfig = (configs: GuildConfig[], config: string) => {
 export const getConfigsData = (configIds: configId[]): UseQueryResult<ConfigData[]> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [],
+        queryKey: [session],
         queryFn: async () => {
-            const { actor, methods } = await useGamingGuildsClient();
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
             let response: ConfigData[] = [];
             let configs = await actor[methods.getAllConfigs]() as StableConfig[];
             for (let id = 0; id < configIds.length; id += 1) {
@@ -194,7 +194,7 @@ const msToTime = (ms: number) => {
 export const useGetAllMembersInfo = (page: number = 1, leaderboardOf: string): UseQueryResult<MembersInfo> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.all_guild_members_info, page, leaderboardOf],
+        queryKey: [queryKeys.all_guild_members_info, page, leaderboardOf, session],
         queryFn: async () => {
             let sortingType = leaderboardOf;
             if (leaderboardOf == "boom_leaderboard") {
@@ -204,8 +204,8 @@ export const useGetAllMembersInfo = (page: number = 1, leaderboardOf: string): U
                 totalMembers: "",
                 members: [],
             };
-            const { actor, methods } = await useGamingGuildsWorldNodeClient();
-            const worldHub = await useWorldHubClient();
+            const { actor, methods } = await useGamingGuildsWorldNodeClient(session?.identity);
+            const worldHub = await useWorldHubClient(session?.identity);
             // fetching totalMembers
             let totalMembersEntity: { ok: StableEntity[] } = { ok: [] };
             let entities: { ok: StableEntity[] } = { ok: [] };
@@ -293,12 +293,12 @@ export const useGetAllMembersInfo = (page: number = 1, leaderboardOf: string): U
 export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.all_quests_info],
+        queryKey: [queryKeys.all_quests_info, session],
         queryFn: async () => {
             let current_user_principal = (session?.identity?.getPrincipal()) ? ((session?.identity?.getPrincipal()).toString()) : "2vxsx-fae";
-            const { actor, methods } = await useGamingGuildsClient();
-            const worldNode = await useGamingGuildsWorldNodeClient();
-            const worldHub = await useWorldHubClient();
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
+            const worldNode = await useGamingGuildsWorldNodeClient(session?.identity);
+            const worldHub = await useWorldHubClient(session?.identity);
 
             let configs: GuildConfig[] = [];
             let actions: Action[] = [];
@@ -353,7 +353,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
             };
             total_world_configs = world_ids.length;
             for (let i = 0; i < world_ids.length; i += 1) {
-                let world = await useWorldClient(world_ids[i]);
+                let world = await useWorldClient(world_ids[i], session?.identity);
                 all_promises.push(world.actor[world.methods.getAllConfigs]() as Promise<GuildConfig[]>);
             };
 
@@ -599,7 +599,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                                 if (nftCons?.length) {
                                     for (let f = 0; f < nftCons.length; f += 1) {
                                         if (isHoldNft(nftCons[f]['nftConstraintType'])) {
-                                            let nftActor = await useExtClient(nftCons[f].canister);
+                                            let nftActor = await useExtClient(nftCons[f].canister, session?.identity);
                                             registries.push(nftActor.actor[nftActor.methods.getRegistry]());
                                         }
 
@@ -759,17 +759,18 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
 export const useGetUserProfileDetail = (): UseQueryResult<UserProfile> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.profile],
+        queryKey: [queryKeys.profile, session],
         queryFn: async () => {
             let current_user_principal = ((session?.identity?.getPrincipal())?.toString() != undefined) ? (session?.identity?.getPrincipal())?.toString() : "";
+            console.log(current_user_principal);
             let response: UserProfile = {
                 uid: current_user_principal ? current_user_principal : "",
                 username: current_user_principal ? (current_user_principal).substring(0, 10) + "..." : "",
                 xp: "0",
                 image: "/usericon.png"
             };
-            const { actor, methods } = await useGamingGuildsWorldNodeClient();
-            const worldHub = await useWorldHubClient();
+            const { actor, methods } = await useGamingGuildsWorldNodeClient(session?.identity);
+            const worldHub = await useWorldHubClient(session?.identity);
             let UserEntity: Result_5 = { ok: [] };
             let profile: { uid: string; username: string; image: string; } = { uid: "", username: "", image: "" };
             await Promise.all(
@@ -811,9 +812,9 @@ export const getTokenSymbol = (canisterId?: string) => {
 export const useGetTokensInfo = (): UseQueryResult<Profile> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.wallet],
+        queryKey: [queryKeys.wallet, session],
         queryFn: async () => {
-            const { actor, methods } = await useWorldHubClient();
+            const { actor, methods } = await useWorldHubClient(session?.identity);
             let res: Profile = {
                 principal: (session!.address) ? (session!.address) : "",
                 username: "",
@@ -822,7 +823,7 @@ export const useGetTokensInfo = (): UseQueryResult<Profile> => {
             };
             let user_token_balances = [];
             for (let i = 0; i < Tokens.tokens.length; i += 1) {
-                const icrc_ledger = await useICRCLedgerClient(Tokens.tokens[i].ledger);
+                const icrc_ledger = await useICRCLedgerClient(Tokens.tokens[i].ledger, session?.identity);
                 user_token_balances.push(icrc_ledger.actor[icrc_ledger.methods.icrc1_balance_of]({
                     owner: Principal.fromText(res.principal),
                     subaccount: [],
@@ -873,15 +874,15 @@ const getTokenIdentifier = (canister: string, index: number) => {
 export const useGetUserNftsInfo = (): UseQueryResult<UserNftInfo[]> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.user_nfts],
+        queryKey: [queryKeys.user_nfts, session],
         queryFn: async () => {
-            const { actor, methods } = await useGamingGuildsClient();
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
             let current_user_principal = (session?.identity?.getPrincipal()) ? ((session?.identity?.getPrincipal()).toString()) : "2vxsx-fae";
             let res: UserNftInfo[] = [];
             let registries = [];
             let stakedRegistries: [[string, EXTStake]] = await actor[methods.getUserExtStakesInfo](current_user_principal) as [[string, EXTStake]];
             for (let i = 0; i < Nfts.nfts.length; i += 1) {
-                const nft_canister = await useExtClient(Nfts.nfts[i].canister);
+                const nft_canister = await useExtClient(Nfts.nfts[i].canister, session?.identity);
                 registries.push(nft_canister.actor[nft_canister.methods.getRegistry]());
             };
             await Promise.all(registries).then(
@@ -959,10 +960,10 @@ export const useStakeNft = () => {
             id: string
         }) => {
             try {
-                const { actor, methods } = await useGamingGuildsClient();
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
                 const current_user_principal = (session?.address) ? (session?.address) : "";
 
-                const extCanister = await useExtClient(collectionCanisterId);
+                const extCanister = await useExtClient(collectionCanisterId, session?.identity);
                 let req = {
                     to: {
                         principal: Principal.fromText(gamingGuildsCanisterId)
@@ -1026,7 +1027,7 @@ export const useDissolveNft = () => {
             index: Number,
         }) => {
             try {
-                const { actor, methods } = await useGamingGuildsClient();
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
                 const current_user_principal = (session?.address) ? (session?.address) : "";
                 let res = await actor[methods.dissolveExtNft](collectionCanisterId, index) as {
                     ok: string,
@@ -1069,7 +1070,7 @@ export const useDisburseNft = () => {
             index: Number,
         }) => {
             try {
-                const { actor, methods } = await useGamingGuildsClient();
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
                 const current_user_principal = (session?.address) ? (session?.address) : "";
                 let res = await actor[methods.disburseExtNft](collectionCanisterId, index) as {
                     ok: string,
@@ -1114,7 +1115,7 @@ export const useNftTransfer = () => {
             tokenid?: string;
         }) => {
             try {
-                const { actor, methods } = await useExtClient((canisterId != undefined) ? canisterId : "");
+                const { actor, methods } = await useExtClient((canisterId != undefined) ? canisterId : "", session?.identity);
                 const current_user_principal = (session?.address) ? (session?.address) : "";
                 let req = {
                     to: {
@@ -1154,6 +1155,7 @@ export const useNftTransfer = () => {
 export const useIcrcTransfer = () => {
     const { t } = useTranslation();
     const queryClient = useQueryClient();
+    const { session } = useAuthContext();
     return useMutation({
         mutationFn: async ({
             principal,
@@ -1165,7 +1167,7 @@ export const useIcrcTransfer = () => {
             canisterId?: string;
         }) => {
             try {
-                const { actor, methods } = await useICRCLedgerClient((canisterId != undefined) ? canisterId : "");
+                const { actor, methods } = await useICRCLedgerClient((canisterId != undefined) ? canisterId : "", session?.identity);
                 let fee = 0;
                 for (let i = 0; i < Tokens.tokens.length; i += 1) {
                     if (Tokens.tokens[i].ledger == canisterId) {
@@ -1230,8 +1232,8 @@ export const useUpdateProfileImage = () => {
             image: string
         }) => {
             try {
-                const { actor, methods } = await useWorldHubClient();
-                const guildCanister = await useGamingGuildsClient();
+                const { actor, methods } = await useWorldHubClient(session?.identity);
+                const guildCanister = await useGamingGuildsClient(session?.identity);
                 let current_user_principal = session?.address;
                 let res = await actor[methods.uploadProfilePicture]({ uid: current_user_principal, image: image });
                 let processActionResponse = await guildCanister.actor[guildCanister.methods.processActionAwait]({
@@ -1283,14 +1285,14 @@ export const useUpdateProfileUsername = () => {
             username: string
         }) => {
             try {
-                const { actor, methods } = await useWorldHubClient();
+                const { actor, methods } = await useWorldHubClient(session?.identity);
                 let current_user_principal = session?.address;
                 if (checkUsernameRegex(username) == false) {
                     toast.error("Username should be less than 15 characters and should not contain whiteSpaces. Try again!");
                     closeToast();
                     throw ("");
                 };
-                const guildCanister = await useGamingGuildsClient();
+                const guildCanister = await useGamingGuildsClient(session?.identity);
                 let res = await actor[methods.setUsername](current_user_principal, username) as { ok: string | undefined, err: string | undefined };
                 if (res.ok == undefined) {
                     toast.error("Username not available, try different username.");
@@ -1336,9 +1338,9 @@ export const useEliteStakeBoomTokens = () => {
             balance: BigInt
         }) => {
             try {
-                const { actor, methods } = await useGamingGuildsClient();
-                const swap = await useSwapCanisterClient();
-                const boom_ledger = await useBoomLedgerClient();
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
+                const swap = await useSwapCanisterClient(session?.identity);
+                const boom_ledger = await useBoomLedgerClient(session?.identity);
                 let amount_e8s: BigInt = 8000000000000n;
                 let userStakeTier = await actor[methods.getUserBoomStakeTier](session?.address || "") as { ok: string | undefined, err: string | undefined };
                 if(userStakeTier.ok != undefined && userStakeTier.ok == "PRO") {
@@ -1421,8 +1423,8 @@ export const useProStakeBoomTokens = () => {
             balance: BigInt
         }) => {
             try {
-                const { actor, methods } = await useGamingGuildsClient();
-                const boom_ledger = await useBoomLedgerClient();
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
+                const boom_ledger = await useBoomLedgerClient(session?.identity);
                 let amount_e8s: BigInt = 4000000000000n;
                 if (balance < amount_e8s) {
                     toast.error("Insufficient balance to become PRO BOOM Staker.");
@@ -1493,9 +1495,9 @@ export const useProStakeBoomTokens = () => {
 export const useGetBoomStakeInfo = (): UseQueryResult<ICRCStake> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.stake_info],
+        queryKey: [queryKeys.stake_info, session],
         queryFn: async () => {
-            const { actor, methods } = await useGamingGuildsClient();
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
             let res = await actor[methods.getUserBoomStakeInfo](session?.address || "") as {
                 ok: undefined | ICRCStake,
                 err: undefined | string
@@ -1519,9 +1521,9 @@ export const useGetBoomStakeInfo = (): UseQueryResult<ICRCStake> => {
 export const useGetBoomStakeTier = (): UseQueryResult<string> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.stake_tier],
+        queryKey: [queryKeys.stake_tier, session],
         queryFn: async () => {
-            const { actor, methods } = await useGamingGuildsClient();
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
             let res = await actor[methods.getUserBoomStakeTier](session?.address || "") as {
                 ok: undefined | string,
                 err: undefined | string
@@ -1542,7 +1544,7 @@ export const useDissolveBoomStakes = () => {
     return useMutation({
         mutationFn: async () => {
             try {
-                const { actor, methods } = await useGamingGuildsClient();
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
                 let res = await actor[methods.dissolveBoomStake]() as {
                     ok : string | undefined,
                     err : string | undefined
@@ -1579,7 +1581,7 @@ export const useDisburseBoomStakes = () => {
     return useMutation({
         mutationFn: async () => {
             try {
-                const { actor, methods } = await useGamingGuildsClient();
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
                 let res = await actor[methods.disburseBOOMStake]() as {
                     ok : string | undefined,
                     err : string | undefined
@@ -1614,7 +1616,7 @@ export const useGetWhitelistDetails = (): UseQueryResult<WhitelistDetails> => {
     return useQuery({
         queryKey: [queryKeys.whitelist_details],
         queryFn: async () => {
-            const { actor, methods } = await useSwapCanisterClient();
+            const { actor, methods } = await useSwapCanisterClient(session?.identity);
             let tokensInfoRes = await actor[methods.getAllTokensInfo]() as {
                 ok: TokensInfo
             };
@@ -1654,10 +1656,10 @@ export const useGetWhitelistDetails = (): UseQueryResult<WhitelistDetails> => {
 export const useGetParticipationEligibility = (): UseQueryResult<boolean> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.participation_eligibility],
+        queryKey: [queryKeys.participation_eligibility, session],
         queryFn: async () => {
-            const { actor, methods } = await useSwapCanisterClient();
-            const gamingGuild = await useGamingGuildsClient();
+            const { actor, methods } = await useSwapCanisterClient(session?.identity);
+            const gamingGuild = await useGamingGuildsClient(session?.identity);
             let tokensInfoRes: { ok: TokensInfo } = {
                 ok: {
                     active: [],
@@ -1718,9 +1720,9 @@ export const useGetParticipationEligibility = (): UseQueryResult<boolean> => {
 export const useGetParticipationDetails = (canisterId: string): UseQueryResult<[String, String]> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.participant_details, canisterId],
+        queryKey: [queryKeys.participant_details, canisterId, session],
         queryFn: async () => {
-            const { actor, methods } = await useSwapCanisterClient();
+            const { actor, methods } = await useSwapCanisterClient(session?.identity);
             let finalRes = ["", ""];
             await Promise.all([actor[methods.getParticipationDetails]({ tokenCanisterId: canisterId, participantId: (session) ? session.address : "2vxsx-fae" }) as Promise<{ ok: ParticipantDetails }>,
             actor[methods.getTokenSwapType](canisterId) as Promise<string>]).then((res) => {

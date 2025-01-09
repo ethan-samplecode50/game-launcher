@@ -59,7 +59,7 @@ const Quests = () => {
     };
 
     const handleItemsOnClick = (name: string, imageUrl: string, description: string) => {
-        toast.custom((t) => (
+        toast.custom(() => (
             <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
                 <div className="w-1/2 rounded-3xl mb-7 p-0.5 gradient-bg mt-48 inline-block">
                     <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">

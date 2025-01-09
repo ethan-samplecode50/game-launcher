@@ -47,8 +47,9 @@ export const queryKeys = {
 export const useGetWorldCycleBalance = (
   canisterId?: string,
   showCycles?: boolean,
-): UseQueryResult<string> =>
-  useQuery({
+): UseQueryResult<string> => {
+  const { session } = useAuthContext();
+  return useQuery({
     enabled: !!canisterId && !!showCycles,
     queryKey: [queryKeys.cycle_balance, canisterId],
     queryFn: async () => {
@@ -62,6 +63,7 @@ export const useGetWorldCycleBalance = (
       return `${formatCycleBalance(balance)}T`;
     },
   });
+}
 
 
 export const useGetTotalWorlds = () =>
@@ -86,11 +88,10 @@ export const useGetWorldCover = (canisterId?: string): UseQueryResult<string> =>
 
 export const useGetTotalUserWorlds = () => {
   const { session } = useAuthContext();
-
   return useQuery({
-    queryKey: [queryKeys.worlds_user_total],
+    queryKey: [queryKeys.worlds_user_total, session],
     queryFn: async () => {
-      const { actor, methods } = await useWorldDeployerClient();
+      const { actor, methods } = await useWorldDeployerClient(session?.identity);
       return Number(
         await actor[methods.get_users_total_worlds](session?.address),
       );
@@ -100,11 +101,10 @@ export const useGetTotalUserWorlds = () => {
 
 export const useGetUserWorlds = (page: number = 1): UseQueryResult<World[]> => {
   const { session } = useAuthContext();
-
   return useQuery({
-    queryKey: [queryKeys.user_worlds, page],
+    queryKey: [queryKeys.user_worlds, page, session],
     queryFn: async () => {
-      const { actor, methods } = await useWorldDeployerClient();
+      const { actor, methods } = await useWorldDeployerClient(session?.identity);
       return await actor[methods.get_user_worlds](session?.address, page - 1);
     },
   });
@@ -122,10 +122,11 @@ export const useGetCurrentWorldVersion = (world_canister_id: string = ""): UseQu
 };
 
 export const useGetAvailableWorldVersion = (): UseQueryResult<string> => {
+  const { session } = useAuthContext();
   return useQuery({
-    queryKey: [queryKeys.available_world],
+    queryKey: [queryKeys.available_world, session],
     queryFn: async () => {
-      const { actor, methods } = await useWorldDeployerClient();
+      const { actor, methods } = await useWorldDeployerClient(session?.identity);
       const res = await actor[methods.get_available_world_version]();
       return res;
     },
@@ -134,7 +135,6 @@ export const useGetAvailableWorldVersion = (): UseQueryResult<string> => {
 
 export const useGetWorlds = (page: number = 1): UseQueryResult<World[]> => {
   const { session } = useAuthContext();
-
   return useQuery({
     queryKey: [queryKeys.worlds, page],
     queryFn: async () => {
@@ -163,11 +163,12 @@ export const useGetTokenCycleBalance = (
     },
   });
 
-export const useCreateWorldData = () =>
+export const useCreateWorldData = () => {
+  const { session } = useAuthContext();
   useMutation({
     mutationFn: async (payload: CreateWorldData) => {
       try {
-        const { actor, methods } = await useWorldDeployerClient();
+        const { actor, methods } = await useWorldDeployerClient(session?.identity);
         const canisterId = (await actor[methods.create_world](
           payload.name,
           payload.cover
@@ -181,18 +182,17 @@ export const useCreateWorldData = () =>
       }
     }
   });
+}
 
 export const useCreateWorldUpload = () => {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const navigate = useNavigate();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async (payload: CreateWorldSubmit) => {
       const { name, cover } = payload.values;
-
       let canister_id = payload.canisterId;
-
       if (!canister_id) {
         canister_id = await payload.mutateData(
           { name, cover },
@@ -221,51 +221,9 @@ export const useCreateWorldUpload = () => {
   });
 };
 
-// export const useUpgradeWorld = () => {
-//   const { t } = useTranslation();
-
-//   return useMutation({
-//     mutationFn: async ({
-//       canisterId
-//     }: {
-//       canisterId?: string;
-//     }) => {
-//       try {
-//         const { actor, methods } = await useWorldDeployerClient();
-//         const authClient = await getAuthClient();
-//         const identity = authClient?.getIdentity();
-//         const owner_principal = Principal.fromText(identity.getPrincipal().toString());
-//         const owner = IDL.encode([IDL.Principal], [owner_principal]);
-//         let res = (await actor[methods.upgrade_world](
-//           canisterId,
-//           owner
-//         )) as {
-//           ok: void;
-//           err: string;
-//         };
-
-//         if (res.err != undefined) {
-//           throw (res.err)
-//         }
-//       } catch (error) {
-//         if (error instanceof Error) {
-//           throw error.message;
-//         }
-//         throw serverErrorMsg;
-//       }
-//     },
-//     onError: () => {
-//       toast.error(t("world_deployer.manage_worlds.tabs.item_4.upgrade_error"));
-//     },
-//     onSuccess: () => {
-//       toast.success(t("world_deployer.manage_worlds.tabs.item_4.upgrade_success"));
-//     },
-//   });
-// };
-
 export const useImportUsersData = () => {
   const { t } = useTranslation();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       ofCanisterId,
@@ -275,8 +233,7 @@ export const useImportUsersData = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "");
-
+        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "", session?.identity);
         return await actor[methods.importAllUsersDataOfWorld](ofCanisterId);
       } catch (error) {
         if (error instanceof Error) {
@@ -296,7 +253,7 @@ export const useImportUsersData = () => {
 
 export const useImportConfigsData = () => {
   const { t } = useTranslation();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       ofCanisterId,
@@ -306,8 +263,7 @@ export const useImportConfigsData = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "");
-
+        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "", session?.identity);
         return await actor[methods.importAllConfigsOfWorld](ofCanisterId);
       } catch (error) {
         if (error instanceof Error) {
@@ -327,7 +283,7 @@ export const useImportConfigsData = () => {
 
 export const useImportActionsData = () => {
   const { t } = useTranslation();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       ofCanisterId,
@@ -337,8 +293,7 @@ export const useImportActionsData = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "");
-
+        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "", session?.identity);
         return await actor[methods.importAllActionsOfWorld](ofCanisterId);
       } catch (error) {
         if (error instanceof Error) {
@@ -358,7 +313,7 @@ export const useImportActionsData = () => {
 
 export const useImportPermissionsData = () => {
   const { t } = useTranslation();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       ofCanisterId,
@@ -368,7 +323,7 @@ export const useImportPermissionsData = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "");
+        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "", session?.identity);
         return await actor[methods.importAllPermissionsOfWorld](ofCanisterId);
       } catch (error) {
         if (error instanceof Error) {
@@ -388,7 +343,7 @@ export const useImportPermissionsData = () => {
 
 export const useAddController = () => {
   const { t } = useTranslation();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       principal,
@@ -398,7 +353,7 @@ export const useAddController = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useWorldDeployerClient();
+        const { actor, methods } = await useWorldDeployerClient(session?.identity);
         return await actor[methods.add_controller](canisterId, principal);
       } catch (error) {
         if (error instanceof Error) {
@@ -418,7 +373,7 @@ export const useAddController = () => {
 
 export const useRemoveController = () => {
   const { t } = useTranslation();
-
+  const {session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       principal,
@@ -428,7 +383,7 @@ export const useRemoveController = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useWorldDeployerClient();
+        const { actor, methods } = await useWorldDeployerClient(session?.identity);
         return await actor[methods.remove_controller](canisterId, principal);
       } catch (error) {
         if (error instanceof Error) {
@@ -448,7 +403,7 @@ export const useRemoveController = () => {
 
 export const useAddAdmin = () => {
   const { t } = useTranslation();
-
+  const {session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       principal,
@@ -458,9 +413,9 @@ export const useAddAdmin = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "");
+        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "", session?.identity);
         console.log(principal + " " + canisterId);
-        return await actor[methods.add_admin]({principal : principal});
+        return await actor[methods.add_admin]({ principal: principal });
       } catch (error) {
         if (error instanceof Error) {
           throw error.message;
@@ -479,7 +434,7 @@ export const useAddAdmin = () => {
 
 export const useRemoveAdmin = () => {
   const { t } = useTranslation();
-
+  const {session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       principal,
@@ -489,9 +444,9 @@ export const useRemoveAdmin = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "");
+        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "", session?.identity);
 
-        return await actor[methods.remove_admin]({principal : principal});
+        return await actor[methods.remove_admin]({ principal: principal });
       } catch (error) {
         if (error instanceof Error) {
           throw error.message;
@@ -510,7 +465,7 @@ export const useRemoveAdmin = () => {
 
 export const useAddTrustedOrigin = () => {
   const { t } = useTranslation();
-
+  const {session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       url,
@@ -520,7 +475,7 @@ export const useAddTrustedOrigin = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "");
+        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "", session?.identity);
 
         return await actor[methods.addTrustedOrigin](url);
       } catch (error) {
@@ -541,7 +496,7 @@ export const useAddTrustedOrigin = () => {
 
 export const useRemoveTrustedOrigin = () => {
   const { t } = useTranslation();
-
+  const {session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       url,
@@ -551,7 +506,7 @@ export const useRemoveTrustedOrigin = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "");
+        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "", session?.identity);
 
         return await actor[methods.removeTrustedOrigin](url);
       } catch (error) {
@@ -572,7 +527,7 @@ export const useRemoveTrustedOrigin = () => {
 
 export const useGetTrustedOrigins = () => {
   const { t } = useTranslation();
-
+  const {session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       canisterId,
@@ -580,7 +535,7 @@ export const useGetTrustedOrigins = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "");
+        const { actor, methods } = await useWorldClient((canisterId != undefined) ? canisterId : "", session?.identity);
         const data = (await actor[methods.getTrustedOrigins]()) as string[];
         console.log(data);
         return data;
@@ -599,23 +554,24 @@ export const useGetTrustedOrigins = () => {
 
 export const useUpdateWorldDetails = () => {
   const { t } = useTranslation();
+  const {session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       canisterId,
       name,
       cover
-    } : {
+    }: {
       canisterId?: string,
       name: string,
       cover: string
     }) => {
       try {
-        const { actor, methods } = await useWorldDeployerClient();
+        const { actor, methods } = await useWorldDeployerClient(session?.identity);
         console.log(canisterId);
-        if(name != "") {
-          (await actor[methods.update_name](canisterId? canisterId : "", name));
+        if (name != "") {
+          (await actor[methods.update_name](canisterId ? canisterId : "", name));
         }
-        if(cover != "") {
+        if (cover != "") {
           (await actor[methods.update_cover](canisterId, cover));
         }
       } catch (error) {
@@ -631,4 +587,5 @@ export const useUpdateWorldDetails = () => {
     onError: () => {
       toast.error(t("world_deployer.manage_worlds.tabs.item_5.error_msg"));
     }
-  })};
+  })
+};

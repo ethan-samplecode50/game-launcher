@@ -5,6 +5,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
 import "./i18n";
 import "./styles/index.css";
+import { NFIDW } from "@nfid/identitykit"
+
+import "@nfid/identitykit/react/styles.css"
+// @ts-ignore 
+import { ConnectWallet } from "@nfid/identitykit/react"
+// @ts-ignore 
+import { IdentityKitProvider } from "@nfid/identitykit/react"
 
 const container = document.getElementById("root");
 const root = ReactDOM.createRoot(container!);
@@ -18,11 +25,21 @@ const queryClient = new QueryClient({
   },
 });
 
+const IdentityKitAuthType = {
+  DELEGATION: "DELEGATION",
+  ACCOUNTS: "ACCOUNTS",
+};
+
 root.render(
   <React.StrictMode>
     <BrowserRouter>
       <QueryClientProvider client={queryClient}>
-        <App />
+        <IdentityKitProvider
+          authType={IdentityKitAuthType.DELEGATION}
+          signers={[NFIDW]}
+        >
+          <App />
+        </IdentityKitProvider>
       </QueryClientProvider>
     </BrowserRouter>
   </React.StrictMode>,

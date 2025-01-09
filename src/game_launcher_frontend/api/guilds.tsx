@@ -88,6 +88,7 @@ export const useGetBoomBalance = (): UseQueryResult<string> => {
 
 export const useSubmitEmail = () => {
     const { t } = useTranslation();
+    const { session } = useAuthContext();
     return useMutation({
         mutationFn: async ({
             email,
@@ -95,7 +96,7 @@ export const useSubmitEmail = () => {
             email: string;
         }) => {
             try {
-                const { actor, methods } = await useGuildsVerifierClient();
+                const { actor, methods } = await useGuildsVerifierClient(session?.identity);
                 let result = await actor[methods.sendVerificationEmail](email) as {
                     ok: string | undefined;
                     err: string;
@@ -125,6 +126,7 @@ export const useSubmitEmail = () => {
 
 export const useSubmitPhone = () => {
     const { t } = useTranslation();
+    const { session } = useAuthContext();
     return useMutation({
         mutationFn: async ({
             phone,
@@ -139,7 +141,7 @@ export const useSubmitPhone = () => {
                         throw ("");
                     }
                 };
-                const { actor, methods } = await useGuildsVerifierClient();
+                const { actor, methods } = await useGuildsVerifierClient(session?.identity);
                 let result = await actor[methods.sendVerificationSMS](phone) as {
                     ok: string | undefined;
                     err: string;
@@ -170,6 +172,7 @@ export const useSubmitPhone = () => {
 export const useVerifyEmail = () => {
     const queryClient = useQueryClient();
     const { t } = useTranslation();
+    const { session } = useAuthContext();
     return useMutation({
         mutationFn: async ({
             email,
@@ -179,7 +182,7 @@ export const useVerifyEmail = () => {
             otp: string;
         }) => {
             try {
-                const { actor, methods } = await useGuildsVerifierClient();
+                const { actor, methods } = await useGuildsVerifierClient(session?.identity);
                 let result = await actor[methods.verifyOTP]({ email: email, otp: otp }) as {
                     ok: string | undefined;
                     err: string | undefined;
@@ -212,6 +215,7 @@ export const useVerifyEmail = () => {
 export const useVerifyPhone = () => {
     const queryClient = useQueryClient();
     const { t } = useTranslation();
+    const { session } = useAuthContext();
     return useMutation({
         mutationFn: async ({
             phone,
@@ -221,7 +225,7 @@ export const useVerifyPhone = () => {
             otp: string;
         }) => {
             try {
-                const { actor, methods } = await useGuildsVerifierClient();
+                const { actor, methods } = await useGuildsVerifierClient(session?.identity);
                 let result = await actor[methods.verifySmsOTP]({ phone: phone, otp: otp }) as {
                     ok: string | undefined;
                     err: string | undefined;
@@ -305,9 +309,9 @@ const getAllFieldsOfConfig = (configs: GuildConfig[], config: string) => {
 export const getConfigsData = (configIds: configId[]): UseQueryResult<ConfigData[]> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [],
+        queryKey: [session],
         queryFn: async () => {
-            const { actor, methods } = await useGamingGuildsClient();
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
             let response: ConfigData[] = [];
             let configs = await actor[methods.getAllConfigs]() as StableConfig[];
             for (let id = 0; id < configIds.length; id += 1) {
@@ -342,7 +346,7 @@ const getUserInfo = (fields: Field[], rewardType: string) => {
 export const useGetAllMembersInfo = (page: number = 1, leaderboardOf: string): UseQueryResult<MembersInfo> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.all_guild_members_info, page, leaderboardOf],
+        queryKey: [queryKeys.all_guild_members_info, page, leaderboardOf, session],
         queryFn: async () => {
             let sortingType = leaderboardOf;
             if (leaderboardOf == "boom_leaderboard") {
@@ -352,8 +356,8 @@ export const useGetAllMembersInfo = (page: number = 1, leaderboardOf: string): U
                 totalMembers: "",
                 members: [],
             };
-            const { actor, methods } = await useGamingGuildsWorldNodeClient();
-            const worldHub = await useWorldHubClient();
+            const { actor, methods } = await useGamingGuildsWorldNodeClient(session?.identity);
+            const worldHub = await useWorldHubClient(session?.identity);
             // fetching totalMembers
             let totalMembersEntity: { ok: StableEntity[] } = { ok: [] };
             let entities: { ok: StableEntity[] } = { ok: [] };
@@ -395,9 +399,7 @@ export const useGetAllMembersInfo = (page: number = 1, leaderboardOf: string): U
                         current_member.username = (entities.ok[i].eid).substring(0, 20) + ".....";
                         current_member.uid = entities.ok[i].eid;
                         let reg_time: number = Number(memberInfo.joinDate) / (1000000);
-                        console.log(reg_time);
                         let date = new Date(reg_time);
-                        console.log(date);
                         current_member.joinDate = months[(date.getMonth())] + ' ' + "2023";
                         current_member.guilds = (memberInfo.guilds).split(".")[0];
                         current_member.reward = (memberInfo.reward).split(".")[0];
@@ -489,7 +491,7 @@ const getActionState = (actionStates: ActionState[], actionId: string) => {
 export const useGetUserProfileDetail = (): UseQueryResult<UserProfile> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.profile],
+        queryKey: [queryKeys.profile, session],
         queryFn: async () => {
             let current_user_principal = ((session?.identity?.getPrincipal())?.toString() != undefined) ? (session?.identity?.getPrincipal())?.toString() : "";
             let response: UserProfile = {
@@ -498,8 +500,8 @@ export const useGetUserProfileDetail = (): UseQueryResult<UserProfile> => {
                 xp: "0",
                 image: "/usericon.png"
             };
-            const { actor, methods } = await useGamingGuildsWorldNodeClient();
-            const worldHub = await useWorldHubClient();
+            const { actor, methods } = await useGamingGuildsWorldNodeClient(session?.identity);
+            const worldHub = await useWorldHubClient(session?.identity);
             let UserEntity: Result_5 = { ok: [] };
             let profile: { uid: string; username: string; image: string; } = { uid: "", username: "", image: "" };
             await Promise.all(
@@ -532,7 +534,7 @@ export const useGetUserProfileDetail = (): UseQueryResult<UserProfile> => {
 export const useGetUserCompleteDetail = (): UseQueryResult<UserCompleteDetail> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.user_complete_detail],
+        queryKey: [queryKeys.user_complete_detail, session],
         queryFn: async () => {
             let current_user_principal = ((session?.identity?.getPrincipal())?.toString() != undefined) ? (session?.identity?.getPrincipal())?.toString() : "";
             let response: UserCompleteDetail = {
@@ -548,8 +550,8 @@ export const useGetUserCompleteDetail = (): UseQueryResult<UserCompleteDetail> =
                     username: ""
                 }
             };
-            const { actor, methods } = await useGamingGuildsWorldNodeClient();
-            const worldHub = await useWorldHubClient();
+            const { actor, methods } = await useGamingGuildsWorldNodeClient(session?.identity);
+            const worldHub = await useWorldHubClient(session?.identity);
             let UserEntity: Result_5 = { ok: [] };
             let profile: { uid: string; username: string; image: string; } = { uid: "", username: "", image: "" };
             let _twitter: [string, string] = ["", ""];
@@ -570,7 +572,7 @@ export const useGetUserCompleteDetail = (): UseQueryResult<UserCompleteDetail> =
                     }
                 };
             } else {
-                let guildCanister = await useGamingGuildsClient();
+                let guildCanister = await useGamingGuildsClient(session?.identity);
                 let res = await guildCanister.actor[guildCanister.methods.processAction]({
                     fields: [],
                     actionId: "create_profile"
@@ -597,12 +599,12 @@ export const useGetUserCompleteDetail = (): UseQueryResult<UserCompleteDetail> =
 export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.all_quests_info],
+        queryKey: [queryKeys.all_quests_info, session],
         queryFn: async () => {
             let current_user_principal = (session?.identity?.getPrincipal()) ? ((session?.identity?.getPrincipal()).toString()) : "2vxsx-fae";
-            const { actor, methods } = await useGamingGuildsClient();
-            const worldNode = await useGamingGuildsWorldNodeClient();
-            const worldHub = await useWorldHubClient();
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
+            const worldNode = await useGamingGuildsWorldNodeClient(session?.identity);
+            const worldHub = await useWorldHubClient(session?.identity);
 
             let configs: GuildConfig[] = [];
             let actions: Action[] = [];
@@ -657,7 +659,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
             };
             total_world_configs = world_ids.length;
             for (let i = 0; i < world_ids.length; i += 1) {
-                let world = await useWorldClient(world_ids[i]);
+                let world = await useWorldClient(world_ids[i], session?.identity);
                 all_promises.push(world.actor[world.methods.getAllConfigs]() as Promise<GuildConfig[]>);
             };
 
@@ -905,7 +907,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                                 if (nftCons?.length) {
                                     for (let f = 0; f < nftCons.length; f += 1) {
                                         if (isHoldNft(nftCons[f]['nftConstraintType'])) {
-                                            let nftActor = await useExtClient(nftCons[f].canister);
+                                            let nftActor = await useExtClient(nftCons[f].canister, session?.identity);
                                             registries.push(nftActor.actor[nftActor.methods.getRegistry]());
                                         }
 
@@ -1052,7 +1054,6 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                     final_response.push(response[x]);
                 }
             };
-            console.log(final_response);
             let sorted_final_response: GuildCard[] = [];
             let sorting_kinds: String[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Gaming", "Social"];
             for(let i = 0; i < sorting_kinds.length; i += 1) {
@@ -1072,8 +1073,8 @@ export const useGetTotalQuests = (): UseQueryResult<number> => {
     return useQuery({
         queryKey: [queryKeys.total_quests],
         queryFn: async () => {
-            const { actor, methods } = await useGamingGuildsClient();
-            const worldNode = await useGamingGuildsWorldNodeClient();
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
+            const worldNode = await useGamingGuildsWorldNodeClient(session?.identity);
             let configs: GuildConfig[] = [];
             let actions: Action[] = [];
             await Promise.all(
@@ -1100,7 +1101,7 @@ export const useGetUserVerifiedStatus = (): UseQueryResult<VerifiedStatus> => {
     return useQuery({
         queryKey: [queryKeys.verified_status],
         queryFn: async () => {
-            const { actor, methods } = await useGamingGuildsClient();
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
             let current_user_principal = (session?.identity?.getPrincipal()) ? ((session?.identity?.getPrincipal()).toString()) : "2vxsx-fae";
             var res: VerifiedStatus = {
                 emailVerified: false,
@@ -1137,9 +1138,9 @@ export const useClaimReward = () => {
             rewards: { name: string; imageUrl: string; value: string; }[];
         }) => {
             try {
-                const { actor, methods } = await useGamingGuildsClient();
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
                 if (aid.includes("twitter") && !aid.includes("twitter_login")) {
-                    const worldHub = await useWorldHubClient();
+                    const worldHub = await useWorldHubClient(session?.identity);
                     let current_user_principal = ((session?.identity?.getPrincipal())?.toString() != undefined) ? (session?.identity?.getPrincipal())?.toString() : "";
                     const user_twitter: [string, string] = await worldHub.actor[worldHub.methods.getUserTwitterDetails](current_user_principal) as [string, string];
                     const response = await axios.post(ENV.TWITTER_QUEST_STATUS_URL, {}, {
@@ -1181,7 +1182,7 @@ export const useClaimReward = () => {
             closeToast();
         },
         onSuccess: (undefined, { aid: aid, rewards: rewards }) => {
-            toast.custom((t) => (
+            toast.custom(() => (
                 <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
                     <div className="w-1/2 rounded-3xl mb-7 p-0.5 gradient-bg mt-48 inline-block">
                         <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">
