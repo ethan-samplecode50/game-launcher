@@ -601,6 +601,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
     return useQuery({
         queryKey: [queryKeys.all_quests_info, session],
         queryFn: async () => {
+            console.log(JSON.stringify(session?.identity));
             let current_user_principal = (session?.identity?.getPrincipal()) ? ((session?.identity?.getPrincipal()).toString()) : "2vxsx-fae";
             const { actor, methods } = await useGamingGuildsClient(session?.identity);
             const worldNode = await useGamingGuildsWorldNodeClient(session?.identity);
