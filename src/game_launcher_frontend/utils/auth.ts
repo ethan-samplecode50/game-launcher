@@ -84,8 +84,7 @@ export const getNfid = async () => {
 };
 
 export const getAgent = async (identity?: Identity) =>
-  new HttpAgent({
+  HttpAgent.create({
     host: "https://icp0.io/",
-    fetch,
     identity,
   });

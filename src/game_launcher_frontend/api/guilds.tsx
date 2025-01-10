@@ -395,9 +395,7 @@ export const useGetAllMembersInfo = (page: number = 1, leaderboardOf: string): U
                         current_member.username = (entities.ok[i].eid).substring(0, 20) + ".....";
                         current_member.uid = entities.ok[i].eid;
                         let reg_time: number = Number(memberInfo.joinDate) / (1000000);
-                        console.log(reg_time);
                         let date = new Date(reg_time);
-                        console.log(date);
                         current_member.joinDate = months[(date.getMonth())] + ' ' + "2023";
                         current_member.guilds = (memberInfo.guilds).split(".")[0];
                         current_member.reward = (memberInfo.reward).split(".")[0];
@@ -1052,7 +1050,6 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                     final_response.push(response[x]);
                 }
             };
-            console.log(final_response);
             let sorted_final_response: GuildCard[] = [];
             let sorting_kinds: String[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Gaming", "Social"];
             for(let i = 0; i < sorting_kinds.length; i += 1) {
