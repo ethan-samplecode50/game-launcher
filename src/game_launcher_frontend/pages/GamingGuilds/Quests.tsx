@@ -92,16 +92,26 @@ const Quests = () => {
                 <div className="pl-4 py-1 text-2xl font-bold">LIVE</div>
                 <div className="pl-1 pt-2.5 text-xxl font-bold">EVENTS</div>
             </div>
-            <div className="w-1/2 h-64 rounded-3xl gradient-bg relative">
-                <img src="diggy_cover.png" className="w-full h-64 rounded-3xl p-1" />
-                <Button rightArrow className="top-4 right-0 ml-auto gradient-bg-blue h-8 absolute mr-4" onClick={async () => {
-                    let url = "https://hpalt-7yaaa-aaaal-amr3a-cai.raw.icp0.io/";
-                    window.open(url, "_blank");
-                }}>MINE</Button>
-                <div className="absolute top-52 left-6 px-4 rounded-3xl font-bold text-base bg-sky-500">$DIGGY - Proof of Work Mining Event is LIVE. Participate Now!</div>
+            <div className="grid grid-cols-2 gap-4">
+                <div className="h-64 rounded-3xl gradient-bg relative">
+                    <img src="frenzy_banner.png" className="w-full h-64 rounded-3xl p-1" />
+                    <Button rightArrow className="top-4 right-0 ml-auto gradient-bg-blue h-8 absolute mr-4" onClick={async () => {
+                        let url = "https://53i7u-vqaaa-aaaal-artca-cai.raw.icp0.io/";
+                        window.open(url, "_blank");
+                    }}>MINE</Button>
+                    <div className="absolute top-52 left-6 px-4 rounded-3xl font-bold text-base bg-sky-500">Frenzy Miner Game is Live. Mine $FRENZY now!</div>
+                </div>
+                <div className="h-64 rounded-3xl gradient-bg relative">
+                    <img src="diggy_cover.png" className="w-full h-64 rounded-3xl p-1" />
+                    <Button rightArrow className="top-4 right-0 ml-auto gradient-bg-blue h-8 absolute mr-4" onClick={async () => {
+                        let url = "https://hpalt-7yaaa-aaaal-amr3a-cai.raw.icp0.io/";
+                        window.open(url, "_blank");
+                    }}>MINE</Button>
+                    <div className="absolute top-52 left-6 px-4 rounded-3xl font-bold text-base bg-sky-500">$DIGGY - Proof of Work Mining Event is LIVE. Participate Now!</div>
+                </div>
             </div>
-            {/* <Space size="small" /> */}
-            {/* <div className="flex gradient-bg-amber w-1/4 rounded-primary">
+            {/* <Space size="small" />
+            <div className="flex gradient-bg-amber w-1/4 rounded-primary">
                 <div className="pl-4 py-1 text-2xl font-bold">FEATURED</div>
                 <div className="pl-1 pt-2.5 text-xxl font-bold">QUESTS</div>
             </div>
