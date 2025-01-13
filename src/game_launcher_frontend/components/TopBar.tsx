@@ -18,6 +18,13 @@ import toast from "react-hot-toast";
 import "../styles/Terms.css";
 import Space from "./ui/Space";
 
+import "@nfid/identitykit/react/styles.css"
+// @ts-ignore 
+import { ConnectWallet, ConnectWalletButton } from "@nfid/identitykit/react";
+// @ts-ignore 
+import { IdentityKitProvider, useAuth, useIdentity } from "@nfid/identitykit/react";
+import IdentityKitButton from "./IdentityKitButton";
+
 const TopBar = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -77,7 +84,7 @@ const TopBar = () => {
 
   const handleTosClick = () => {
     setIsOpenNavSidebar(false);
-    toast.custom((t) => (
+    toast.custom(() => (
       <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
         <div className="w-3/4 rounded-3xl mb-7 p-0.5 gradient-bg mt-32 inline-block">
           <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white">
@@ -336,7 +343,7 @@ const TopBar = () => {
 
   const handlePPClick = () => {
     setIsOpenNavSidebar(false);
-    toast.custom((t) => (
+    toast.custom(() => (
       <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
         <div className="w-3/4 rounded-3xl mb-7 p-0.5 gradient-bg mt-32 inline-block">
           <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">
@@ -616,7 +623,7 @@ const TopBar = () => {
                           <Button size="big" onClick={() => { navigate((navPaths.profile_picture)); setIsOpenNavSidebar(false); }}>
                             {t("navigation.profile")}
                           </Button>
-                          <Button size="big" onClick={() => { navigate((navPaths.wallet_tokens)); setIsOpenNavSidebar(false); window.location.reload(); }}>
+                          <Button size="big" onClick={() => { navigate((navPaths.wallet_tokens)); setIsOpenNavSidebar(false); }}>
                             {t("navigation.wallet")}
                           </Button>
                           <Button size="big" onClick={() => { logout(); navigate((navPaths.home)); }}>
@@ -626,7 +633,10 @@ const TopBar = () => {
                       </div>
                     ) : (
                       <div className="space-y-4">
-                        <Button onClick={login} className="justify-center inline-block">{t("navigation.login")}</Button>
+                        {/* <Button onClick={login} className="justify-center inline-block">{t("navigation.login")}</Button> */}
+                        <ConnectWallet 
+                          connectButtonComponent={IdentityKitButton}
+                        />
                         <div className="space-y-1">
                           <p>Login to the BOOM Gaming Guild to Play, Compete and Earn!</p>
                         </div>

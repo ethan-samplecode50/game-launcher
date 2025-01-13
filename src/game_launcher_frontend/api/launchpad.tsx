@@ -59,7 +59,7 @@ export const useGetTokenInfo = (): UseQueryResult<Array<LaunchCardProps>> => {
     return useQuery({
         queryKey: [queryKeys.tokens_info, canisterId],
         queryFn: async () => {
-            const { actor, methods } = await useSwapCanisterClient();
+            const { actor, methods } = await useSwapCanisterClient(session?.identity);
             let tokensInfoRes = await actor[methods.getAllTokensInfo]() as {
                 ok: TokensInfo
             };
@@ -278,7 +278,7 @@ export const useGetAllTokensInfo = (): UseQueryResult<Array<LaunchCardProps>> =>
     return useQuery({
         queryKey: [queryKeys.tokens_info, canisterId],
         queryFn: async () => {
-            const { actor, methods } = await useSwapCanisterClient();
+            const { actor, methods } = await useSwapCanisterClient(session?.identity);
             let tokensInfoRes = await actor[methods.getAllTokensInfo]() as {
                 ok: TokensInfo
             };
@@ -480,7 +480,7 @@ export const useGetParticipationDetails = (canisterId: string): UseQueryResult<[
     return useQuery({
         queryKey: [queryKeys.participant_details, canisterId],
         queryFn: async () => {
-            const { actor, methods } = await useSwapCanisterClient();
+            const { actor, methods } = await useSwapCanisterClient(session?.identity);
             let finalRes = ["", ""];
             await Promise.all([actor[methods.getParticipationDetails]({ tokenCanisterId: canisterId, participantId: (session) ? session.address : "2vxsx-fae" }) as Promise<{ ok: ParticipantDetails }>,
             actor[methods.getTokenSwapType](canisterId) as Promise<string>]).then((res) => {
@@ -519,7 +519,7 @@ export const useParticipateTokenTransfer = (swapType: string) => {
             try {
                 let token_ledger_canister_id = (swapType == "boom") ? boom_ledger_canisterId : ledger_canisterId;
                 const { actor, methods } = await useICRCLedgerClient(token_ledger_canister_id);
-                const swapCanister = await useSwapCanisterClient();
+                const swapCanister = await useSwapCanisterClient(session?.identity);
                 let tokensInfoRes = await swapCanister.actor[swapCanister.methods.getAllTokensInfo]() as {
                     ok: TokensInfo
                 };
@@ -629,7 +629,7 @@ export const useGetWhitelistDetails = (): UseQueryResult<WhitelistDetails> => {
     return useQuery({
         queryKey: [queryKeys.whitelist_details],
         queryFn: async () => {
-            const { actor, methods } = await useSwapCanisterClient();
+            const { actor, methods } = await useSwapCanisterClient(session?.identity);
             let tokensInfoRes = await actor[methods.getAllTokensInfo]() as {
                 ok: TokensInfo
             };
@@ -671,8 +671,8 @@ export const useGetParticipationEligibility = (): UseQueryResult<boolean> => {
     return useQuery({
         queryKey: [queryKeys.participation_eligibility],
         queryFn: async () => {
-            const { actor, methods } = await useSwapCanisterClient();
-            const gamingGuild = await useGamingGuildsClient();
+            const { actor, methods } = await useSwapCanisterClient(session?.identity);
+            const gamingGuild = await useGamingGuildsClient(session?.identity);
             let tokensInfoRes: { ok: TokensInfo } = {
                 ok: {
                     active: [],

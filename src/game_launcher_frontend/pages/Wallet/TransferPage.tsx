@@ -56,7 +56,7 @@ const TransferPage = () => {
         };
     }, [canisterId]);
 
-    const { mutate: details, isLoading: isIcrcTransferLoading } = useIcrcTransfer();
+    const { mutate: details, isPending: isIcrcTransferLoading } = useIcrcTransfer();
 
     const onSubmit = (values: Data) =>
         details(

@@ -36,9 +36,9 @@ export const useGetAllCollections = (page: number = 1): UseQueryResult<Collectio
   const { session } = useAuthContext();
 
   return useQuery({
-    queryKey: [queryKeys.collections, page],
+    queryKey: [queryKeys.collections, page, session],
     queryFn: async () => {
-      const { actor, methods } = await useMintingDeployerClient();
+      const { actor, methods } = await useMintingDeployerClient(session?.identity);
       return await actor[methods.get_all_collections](page - 1);
     },
   });
@@ -48,9 +48,9 @@ export const useGetCollections = (): UseQueryResult<Collection[]> => {
   const { session } = useAuthContext();
 
   return useQuery({
-    queryKey: [queryKeys.collections],
+    queryKey: [queryKeys.collections, session],
     queryFn: async () => {
-      const { actor, methods } = await useMintingDeployerClient();
+      const { actor, methods } = await useMintingDeployerClient(session?.identity);
       return await actor[methods.get_collections](session?.address);
     },
   });
@@ -65,7 +65,7 @@ export const useCreateCollection = () => {
   return useMutation({
     mutationFn: async (payload: CreateCollection) => {
       try {
-        const { actor, methods } = await useMintingDeployerClient();
+        const { actor, methods } = await useMintingDeployerClient(session?.identity);
 
         const canisterId = (await actor[methods.create_collection](
           payload.name,
@@ -93,7 +93,8 @@ export const useCreateCollection = () => {
   });
 };
 
-export const useGetTokenRegistry = () =>
+export const useGetTokenRegistry = () => {
+  const { session } = useAuthContext();
   useMutation({
     mutationFn: async ({
       canisterId,
@@ -103,7 +104,7 @@ export const useGetTokenRegistry = () =>
       page?: number;
     }) => {
       try {
-        const { actor, methods } = await useMintingDeployerClient();
+        const { actor, methods } = await useMintingDeployerClient(session?.identity);
         const data = (await actor[methods.getRegistry](
           canisterId,
           page,
@@ -118,8 +119,10 @@ export const useGetTokenRegistry = () =>
       }
     },
   });
+}
 
-export const useGetTokenMetadata = () =>
+export const useGetTokenMetadata = () => {
+  const { session } = useAuthContext();
   useMutation({
     mutationFn: async ({
       canisterId,
@@ -129,7 +132,7 @@ export const useGetTokenMetadata = () =>
       index: string;
     }) => {
       try {
-        const { actor, methods } = await useMintingDeployerClient();
+        const { actor, methods } = await useMintingDeployerClient(session?.identity);
         const metadata = (await actor[methods.getTokenMetadata](
           canisterId,
           parseInt(index, 10),
@@ -149,9 +152,11 @@ export const useGetTokenMetadata = () =>
       }
     },
   });
+}
 
 export const useAddAdmin = () => {
   const { t } = useTranslation();
+  const { session } = useAuthContext();
 
   return useMutation({
     mutationFn: async ({
@@ -162,7 +167,7 @@ export const useAddAdmin = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useExtClient(canisterId);
+        const { actor, methods } = await useExtClient(canisterId, session?.identity);
 
         return await actor[methods.add_admin](Principal.fromText(principal));
       } catch (error) {
@@ -183,7 +188,7 @@ export const useAddAdmin = () => {
 
 export const useRemoveAdmin = () => {
   const { t } = useTranslation();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       principal,
@@ -193,7 +198,7 @@ export const useRemoveAdmin = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useExtClient(canisterId);
+        const { actor, methods } = await useExtClient(canisterId, session?.identity);
 
         return await actor[methods.remove_admin](Principal.fromText(principal));
       } catch (error) {
@@ -214,7 +219,7 @@ export const useRemoveAdmin = () => {
 
 export const useAddController = () => {
   const { t } = useTranslation();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       principal,
@@ -224,7 +229,7 @@ export const useAddController = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useMintingDeployerClient();
+        const { actor, methods } = await useMintingDeployerClient(session?.identity);
 
         return await actor[methods.add_controller](canisterId, principal);
       } catch (error) {
@@ -245,7 +250,7 @@ export const useAddController = () => {
 
 export const useRemoveController = () => {
   const { t } = useTranslation();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       principal,
@@ -255,7 +260,7 @@ export const useRemoveController = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useMintingDeployerClient();
+        const { actor, methods } = await useMintingDeployerClient(session?.identity);
 
         return await actor[methods.remove_controller](canisterId, principal);
       } catch (error) {
@@ -276,7 +281,7 @@ export const useRemoveController = () => {
 
 export const useBurnNft = () => {
   const { t } = useTranslation();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       index,
@@ -286,7 +291,7 @@ export const useBurnNft = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useMintingDeployerClient();
+        const { actor, methods } = await useMintingDeployerClient(session?.identity);
 
         return await actor[methods.external_burn](
           canisterId,
@@ -310,7 +315,7 @@ export const useBurnNft = () => {
 
 export const useAirdrop = () => {
   const { t } = useTranslation();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       canisterId,
@@ -321,7 +326,7 @@ export const useAirdrop = () => {
       burnTime,
     }: Airdrop) => {
       try {
-        const { actor, methods } = await useMintingDeployerClient();
+        const { actor, methods } = await useMintingDeployerClient(session?.identity);
         const burn = burnTime
           ? BigInt(parseInt(burnTime, 10) * 1000000)
           : BigInt(0);
@@ -351,7 +356,7 @@ export const useAirdrop = () => {
 
 export const useMint = () => {
   const { t } = useTranslation();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       canisterId,
@@ -362,7 +367,7 @@ export const useMint = () => {
       mintForAddress,
     }: Mint) => {
       try {
-        const { actor, methods } = await useMintingDeployerClient();
+        const { actor, methods } = await useMintingDeployerClient(session?.identity);
 
         const burn = burnTime
           ? BigInt(parseInt(burnTime, 10) * 1000000)
@@ -396,8 +401,8 @@ export const useMint = () => {
 export const useGetCollectionCycleBalance = (
   canisterId?: string,
   showCycles?: boolean,
-): UseQueryResult<string> =>
-  useQuery({
+): UseQueryResult<string> => {
+  return useQuery({
     enabled: !!canisterId && !!showCycles,
     queryKey: [queryKeys.collection_cycle_balance, canisterId],
     queryFn: async () => {
@@ -411,10 +416,11 @@ export const useGetCollectionCycleBalance = (
       return `${formatCycleBalance(balance)}T`;
     },
   });
+}
 
 export const useAssetUpload = () => {
   const { t } = useTranslation();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       canisterId,
@@ -422,7 +428,7 @@ export const useAssetUpload = () => {
       assetId
     }: AssetUpload) => {
       try {
-        const { actor, methods } = await useMintingDeployerClient();
+        const { actor, methods } = await useMintingDeployerClient(session?.identity);
         const chunk = (b64toArrays(nft))[0];
         return await actor[methods.upload_asset](
           canisterId,
@@ -445,7 +451,8 @@ export const useAssetUpload = () => {
   });
 };
 
-export const useGetAssetIds = () =>
+export const useGetAssetIds = () => {
+  const { session } = useAuthContext();
   useMutation({
     mutationFn: async ({
       canisterId,
@@ -453,7 +460,7 @@ export const useGetAssetIds = () =>
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useExtClient(canisterId);
+        const { actor, methods } = await useExtClient(canisterId, session?.identity);
         const data = (await actor[methods.get_asset_ids]()) as string[];
         return data;
       } catch (error) {
@@ -464,8 +471,10 @@ export const useGetAssetIds = () =>
       }
     },
   });
+}
 
-export const useGetAssetEncoding = () =>
+export const useGetAssetEncoding = () => {
+  const { session } = useAuthContext();
   useMutation({
     mutationFn: async ({
       canisterId,
@@ -475,7 +484,7 @@ export const useGetAssetEncoding = () =>
       assetId: string;
     }) => {
       try {
-        const { actor, methods } = await useExtClient(canisterId);
+        const { actor, methods } = await useExtClient(canisterId, session?.identity);
         const data = (await actor[methods.get_asset_encoding](assetId)) as [];
         const image = await arrayTob64(data);
         return image;
@@ -487,3 +496,4 @@ export const useGetAssetEncoding = () =>
       }
     },
   });
+}

@@ -40,22 +40,23 @@ export const queryKeys = {
 };
 
 
-export const useGetTotalTokens = () =>
+export const useGetTotalTokens = () => {
+    const { session } = useAuthContext();
     useQuery({
-        queryKey: [queryKeys.tokens_total],
+        queryKey: [queryKeys.tokens_total, session],
         queryFn: async () => {
-            const { actor, methods } = await useTokenDeployerClient();
+            const { actor, methods } = await useTokenDeployerClient(session?.identity);
             return Number(await actor[methods.get_total_tokens]());
         },
     });
+}
 
 export const useGetTotalUserTokens = () => {
     const { session } = useAuthContext();
-
     return useQuery({
         queryKey: [queryKeys.tokens_user_total],
         queryFn: async () => {
-            const { actor, methods } = await useTokenDeployerClient();
+            const { actor, methods } = await useTokenDeployerClient(session?.identity);
             return Number(
                 await actor[methods.get_users_total_tokens](session?.address),
             );
@@ -65,11 +66,10 @@ export const useGetTotalUserTokens = () => {
 
 export const useGetUserTokens = (page: number = 1): UseQueryResult<Token[]> => {
     const { session } = useAuthContext();
-
     return useQuery({
-        queryKey: [queryKeys.user_tokens, page],
+        queryKey: [queryKeys.user_tokens, page, session],
         queryFn: async () => {
-            const { actor, methods } = await useTokenDeployerClient();
+            const { actor, methods } = await useTokenDeployerClient(session?.identity);
             return await actor[methods.get_user_tokens](session?.address, page - 1);
         },
     });
@@ -79,9 +79,9 @@ export const useGetTokens = (page: number = 1): UseQueryResult<Token[]> => {
     const { session } = useAuthContext();
 
     return useQuery({
-        queryKey: [queryKeys.tokens, page],
+        queryKey: [queryKeys.tokens, page, session],
         queryFn: async () => {
-            const { actor, methods } = await useTokenDeployerClient();
+            const { actor, methods } = await useTokenDeployerClient(session?.identity);
             return await actor[methods.get_tokens](page - 1);
         },
     });
@@ -90,8 +90,8 @@ export const useGetTokens = (page: number = 1): UseQueryResult<Token[]> => {
 export const useGetTokenCycleBalance = (
     canisterId?: string,
     showCycles?: boolean,
-): UseQueryResult<string> =>
-    useQuery({
+): UseQueryResult<string> => {
+    return useQuery({
         enabled: !!canisterId && !!showCycles,
         queryKey: [queryKeys.cycle_balance, canisterId],
         queryFn: async () => {
@@ -105,12 +105,14 @@ export const useGetTokenCycleBalance = (
             return `${formatCycleBalance(balance)}T`;
         },
     });
+}
 
-export const useCreateTokenData = () =>
+export const useCreateTokenData = () => {
+    const { session } = useAuthContext();
     useMutation({
         mutationFn: async (payload: CreateTokenData) => {
             try {
-                const { actor, methods } = await useTokenDeployerClient();
+                const { actor, methods } = await useTokenDeployerClient(session?.identity);
                 const _decimals = 8;
                 const _amount = payload.amount
                     ? BigInt(parseInt(payload.amount) * Math.pow(10, _decimals))
@@ -135,7 +137,7 @@ export const useCreateTokenData = () =>
             }
         }
     });
-
+}
 
 export const useCreateTokenUpload = () => {
     const queryClient = useQueryClient();
@@ -177,11 +179,12 @@ export const useCreateTokenUpload = () => {
 };
 
 
-export const useTokenTransfer = (token_canister_id: string) =>
+export const useTokenTransfer = (token_canister_id: string) => {
+    const { session } = useAuthContext();
     useMutation({
         mutationFn: async (payload: CreateTokenTransfer) => {
             try {
-                const { actor, methods } = await useTokenClient(token_canister_id);
+                const { actor, methods } = await useTokenClient(token_canister_id, session?.identity);
                 const _amount = payload.amount
                     ? BigInt(parseInt(payload.amount) * Math.pow(10, parseInt(String(await actor[methods.icrc1_decimals]()))))
                     : BigInt(0);
@@ -218,12 +221,14 @@ export const useTokenTransfer = (token_canister_id: string) =>
             }
         }
     });
+}
 
-export const useTokenApprove = (token_canister_id: string) =>
+export const useTokenApprove = (token_canister_id: string) => {
+    const { session } = useAuthContext();
     useMutation({
         mutationFn: async (payload: CreateTokenApprove) => {
             try {
-                const { actor, methods } = await useTokenClient(token_canister_id);
+                const { actor, methods } = await useTokenClient(token_canister_id, session?.identity);
                 const _amount = payload.amount
                     ? BigInt(parseInt(payload.amount) * Math.pow(10, parseInt(String(await actor[methods.icrc1_decimals]()))))
                     : BigInt(0);
@@ -263,12 +268,14 @@ export const useTokenApprove = (token_canister_id: string) =>
             }
         }
     });
+};
 
-export const useTokenTransferFrom = (token_canister_id: string) =>
+export const useTokenTransferFrom = (token_canister_id: string) => {
+    const { session } = useAuthContext();
     useMutation({
         mutationFn: async (payload: CreateTokenTransferFrom) => {
             try {
-                const { actor, methods } = await useTokenClient(token_canister_id);
+                const { actor, methods } = await useTokenClient(token_canister_id, session?.identity);
                 const _amount = payload.amount
                     ? BigInt(parseInt(payload.amount) * Math.pow(10, parseInt(String(await actor[methods.icrc1_decimals]()))))
                     : BigInt(0);
@@ -311,4 +318,5 @@ export const useTokenTransferFrom = (token_canister_id: string) =>
             }
         }
     });
+}
 
