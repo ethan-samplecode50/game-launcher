@@ -114,7 +114,7 @@ export const useGetUserGames = (page: number = 1): UseQueryResult<Game[]> => {
 
 export const useCreateGameData = () => {
   const { session } = useAuthContext();
-  useMutation({
+  return useMutation({
     mutationFn: async (payload: CreateGameData) => {
       try {
         const { actor, methods } = await useGameClient(session?.identity);
@@ -139,7 +139,7 @@ export const useCreateGameData = () => {
 
 export const useCreateGameFiles = () => {
   const { session } = useAuthContext();
-  useMutation({
+  return useMutation({
     mutationFn: async (payload: CreateGameFiles) => {
       try {
         if (payload.platform === "Browser") {
@@ -161,7 +161,7 @@ export const useCreateGameFiles = () => {
 
 export const useUpdateGameData = () => {
   const { session } = useAuthContext();
-  useMutation({
+  return useMutation({
     mutationFn: async (payload: UpdateGameData) => {
       try {
         const { actor, methods } = await useGameClient(session?.identity);
@@ -280,7 +280,7 @@ export const useRemoveController = () => {
 
 export const useUpdateGameCover = () => {
   const { session } = useAuthContext();
-  useMutation({
+  return useMutation({
     mutationFn: async (payload: UpdateGameCover) => {
       try {
         const { actor, methods } = await useGameClient(session?.identity);

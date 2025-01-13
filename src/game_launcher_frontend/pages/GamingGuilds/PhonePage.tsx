@@ -32,7 +32,7 @@ const PhonePage = () => {
         resolver: zodResolver(scheme),
     });
 
-    const { data: result = "", mutate: submitPhone, isLoading: isLoadingSubmitPhone } = useSubmitPhone();
+    const { data: result = "", mutate: submitPhone, isPending: isLoadingSubmitPhone } = useSubmitPhone();
 
     const onSubmitPhone = (values: Data) => {
         submitPhone(

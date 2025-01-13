@@ -44,7 +44,7 @@ const UpdateWorld = () => {
 
   const cover = watch("cover");
 
-  const { mutate: details, isLoading: isLoading } = useUpdateWorldDetails();
+  const { mutate: details, isPending: isLoading } = useUpdateWorldDetails();
 
   const onSubmit = (values: Data) =>
     details(

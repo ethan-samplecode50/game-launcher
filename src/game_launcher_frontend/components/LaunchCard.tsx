@@ -70,7 +70,7 @@ const LaunchCard = ({
             };
             setGeoInfoLoading(false);
             if (isUserBlocked) {
-                toast.custom((t) => (
+                toast.custom(() => (
                     <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
                         <div className="w-2/3 rounded-3xl p-0.5 gradient-bg mt-48 inline-block">
                             <div className="h-full w-auto dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">
@@ -85,7 +85,7 @@ const LaunchCard = ({
                 if (eligibility) {
                     navigate(navPaths.launchpad_participate + "/" + data?.[1] + "/" + canisterId);
                 } else {
-                    toast.custom((t) => (
+                    toast.custom(() => (
                         <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
                             <div className="w-2/3 rounded-3xl p-0.5 gradient-bg mt-48 inline-block">
                                 <div className="h-full w-auto dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">

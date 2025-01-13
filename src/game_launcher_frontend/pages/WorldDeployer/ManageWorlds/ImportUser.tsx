@@ -32,7 +32,7 @@ const ImportUser = () => {
     resolver: zodResolver(scheme),
   });
 
-  const { mutate: addOfCanisterId, isLoading: isLoadingOfCanisterId } = useImportUsersData();
+  const { mutate: addOfCanisterId, isPending: isLoadingOfCanisterId } = useImportUsersData();
 
   const onImportUsers = (values: Data) =>
     addOfCanisterId(

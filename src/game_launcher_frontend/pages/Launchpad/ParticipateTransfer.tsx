@@ -58,7 +58,7 @@ const ParticipateTransfer = () => {
         return () => { };
     }, [canisterId]);
 
-    const { mutate: details, isLoading: isIcrcTransferLoading } = useParticipateTokenTransfer(swapType || "");
+    const { mutate: details, isPending: isIcrcTransferLoading } = useParticipateTokenTransfer(swapType || "");
     const { data, isLoading } = useGetTokenInfo();
 
     const onSubmit = (values: Data) =>

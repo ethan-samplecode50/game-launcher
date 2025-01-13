@@ -59,12 +59,12 @@ const GuildCard = ({
   const { session } = useAuthContext();
   const { setIsOpenNavSidebar } = useGlobalContext();
   const { data: userProfile, isLoading: isProfileLoading } = useGetUserCompleteDetail();
-  const { mutate, data, isLoading, isSuccess } = useClaimReward();
+  const { mutate, data, isPending, isSuccess } = useClaimReward();
   const { data: text, isLoading: isTextLoading } = useGetTexts();
   const { data: twitterText, isLoading: isTwitterTextLoading } = useGetTwitterTexts();
 
   const handleItemsOnClick = (name: string, imageUrl: string, description: string) => {
-    toast.custom((t) => (
+    toast.custom(() => (
       <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
         <div className="w-1/2 rounded-3xl mb-7 p-0.5 gradient-bg mt-48 inline-block">
           <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">
@@ -137,7 +137,7 @@ const GuildCard = ({
   };
 
   const handleUserDetailsNotExist = () => {
-    toast.custom((t) => (
+    toast.custom(() => (
       <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
         <div className="w-1/2 rounded-3xl mb-7 p-0.5 gradient-bg mt-48 inline-block">
           <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">
@@ -163,7 +163,7 @@ const GuildCard = ({
   };
 
   const handleUserDiscordDetailsNotExist = () => {
-    toast.custom((t) => (
+    toast.custom(() => (
       <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
         <div className="w-1/2 rounded-3xl mb-7 p-0.5 gradient-bg mt-48 inline-block">
           <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">
@@ -184,7 +184,7 @@ const GuildCard = ({
   };
 
   const handleUserTwitterDetailsNotExist = () => {
-    toast.custom((t) => (
+    toast.custom(() => (
       <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
         <div className="w-1/2 rounded-3xl mb-7 p-0.5 gradient-bg mt-48 inline-block">
           <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">
@@ -205,7 +205,7 @@ const GuildCard = ({
   };
 
   const handleUserTwitterDetailsExist = () => {
-    toast.custom((t) => (
+    toast.custom(() => (
       <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
         <div className="w-1/2 rounded-3xl mb-7 p-0.5 gradient-bg mt-48 inline-block">
           <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">
@@ -234,7 +234,7 @@ const GuildCard = ({
   };
 
   const handleUserDiscordDetailsExist = () => {
-    toast.custom((t) => (
+    toast.custom(() => (
       <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
         <div className="w-1/2 rounded-3xl mb-7 p-0.5 gradient-bg mt-48 inline-block">
           <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">
@@ -278,7 +278,7 @@ const GuildCard = ({
                       handleUserTwitterDetailsNotExist();
                     }
                     mutate({ aid, rewards });
-                  }} isLoading={isLoading} isClaimSuccess={isSuccess}>{(aid.includes("twitter") && !aid.includes("twitter_login")) ? t("gaming_guilds.Quests.twitter_quest_button") : t("gaming_guilds.Quests.complete_button")}</Button>
+                  }} isLoading={isPending} isClaimSuccess={isSuccess}>{(aid.includes("twitter") && !aid.includes("twitter_login")) ? t("gaming_guilds.Quests.twitter_quest_button") : t("gaming_guilds.Quests.complete_button")}</Button>
                 </div>
                 <div className="text-sm font-light mt-2">{description}</div>
                 {

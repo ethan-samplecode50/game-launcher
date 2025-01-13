@@ -61,7 +61,7 @@ const CreateGame = () => {
 
   const {
     mutateAsync: mutateData,
-    isLoading: isDataLoading,
+    isPending: isDataLoading,
     isError: isDataError,
     isSuccess: isDataSuccess,
     error: dataError,
@@ -69,7 +69,7 @@ const CreateGame = () => {
 
   const {
     mutateAsync: mutateFiles,
-    isLoading: isFilesLoading,
+    isPending: isFilesLoading,
     isError: isFilesError,
     isSuccess: isFilesSuccess,
     error: filesError,
@@ -77,7 +77,7 @@ const CreateGame = () => {
 
   const {
     mutateAsync: onUploadGame,
-    isLoading: isUploadLoading,
+    isPending: isUploadLoading,
     error: uploadError,
   } = useCreateGameUpload();
 
@@ -165,12 +165,12 @@ const CreateGame = () => {
           />
         </div>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <FormSelect
-              data={visibility_types}
-              control={control}
-              name="visibility"
-              disabled={!!canisterId}
-            />
+          <FormSelect
+            data={visibility_types}
+            control={control}
+            name="visibility"
+            disabled={!!canisterId}
+          />
         </div>
 
         <div className="flex flex-col gap-2">

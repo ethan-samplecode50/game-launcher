@@ -12,7 +12,7 @@ const ViewTrustedOrigins = () => {
 
   const { t } = useTranslation();
 
-  const { mutate, data, isLoading } = useGetTrustedOrigins();
+  const { mutate, data, isPending } = useGetTrustedOrigins();
 
   return (
     <div>
@@ -23,7 +23,7 @@ const ViewTrustedOrigins = () => {
         size="big"
         rightArrow
         onClick={() => mutate({ canisterId })}
-        isLoading={isLoading}
+        isLoading={isPending}
       >
         {t("world_deployer.manage_worlds.tabs.item_4.view.button")}
       </Button>

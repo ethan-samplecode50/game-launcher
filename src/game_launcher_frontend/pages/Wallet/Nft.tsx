@@ -27,16 +27,16 @@ const Nft = () => {
     const { session } = useAuthContext();
 
     const { data, isLoading, isError } = useGetUserNftsInfo();
-    const { mutate: mutateStake, isLoading: isStaking } = useStakeNft();
-    const { mutate: mutateDissolve, isLoading: isDissolving } = useDissolveNft();
-    const { mutate: mutateDisburse, isLoading: isDisbursing } = useDisburseNft();
+    const { mutate: mutateStake, isPending: isStaking } = useStakeNft();
+    const { mutate: mutateDissolve, isPending: isDissolving } = useDissolveNft();
+    const { mutate: mutateDisburse, isPending: isDisbursing } = useDisburseNft();
 
     const onTransferClick = (canister: string, tokenid: string) => {
         navigate(navPaths.nftTransfer + `/${canister}` + `/${tokenid}`);
     };
 
     const onDepositClick = (principal: string) => {
-        toast.custom((t) => (
+        toast.custom(() => (
             <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
                 <div className="w-2/3 rounded-3xl mb-7 p-0.5 gradient-bg mt-48 inline-block">
                     <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">
@@ -52,7 +52,7 @@ const Nft = () => {
     };
 
     const onStakeClick = (canister: string, index: Number, id: string) => {
-        toast.custom((t) => (
+        toast.custom(() => (
             <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
                 <div className="w-2/3 rounded-3xl mb-7 p-0.5 gradient-bg mt-48 inline-block">
                     <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">
@@ -71,7 +71,7 @@ const Nft = () => {
     };
 
     const onDisburseClick = (time : string) => {
-        toast.custom((t) => (
+        toast.custom(() => (
             <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
                 <div className="w-2/3 rounded-3xl mb-7 p-0.5 gradient-bg mt-48 inline-block">
                     <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">
@@ -94,7 +94,7 @@ const Nft = () => {
                 ) : isError ? (
                     <ErrorResult>{t("error")}</ErrorResult>
                 ) :
-                    data.length ? (
+                    data?.length ? (
                         <>
                             <div className="w-full">
                                 {data.map(({ name, logo, balance, canister, url, stakedNfts, unstakedNfts, dissolvedNfts, principal }) => (

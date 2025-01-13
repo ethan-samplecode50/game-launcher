@@ -28,7 +28,7 @@ const EditImage = () => {
     resolver: zodResolver(scheme),
   });
   const image = watch("image");
-  const { mutate: details, isLoading: isLoading } = useUpdateProfileImage();
+  const { mutate: details, isPending: isLoading } = useUpdateProfileImage();
 
   const onSubmit = (values: Data) =>
     details(

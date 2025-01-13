@@ -26,7 +26,7 @@ const NftTransferPage = () => {
         resolver: zodResolver(scheme),
     });
 
-    const { mutate: details, isLoading: isNftTransferLoading } = useNftTransfer();
+    const { mutate: details, isPending: isNftTransferLoading } = useNftTransfer();
 
     const onSubmit = (values: Data) =>
         details(

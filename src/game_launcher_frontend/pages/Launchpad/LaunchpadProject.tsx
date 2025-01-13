@@ -63,7 +63,7 @@ const LaunchpadProject = () => {
                         ) : isError ? (
                             <ErrorResult>{t("error")}</ErrorResult>
                         ) :
-                            launchCards.length ? (
+                            launchCards?.length ? (
                                 <>
                                     <div className="">
                                         {launchCards.map(({ id, project, swap, token }) => (

@@ -60,7 +60,7 @@ const Launchpad = () => {
                     ) : isError ? (
                         <ErrorResult>{t("error")}</ErrorResult>
                     ) :
-                        launchCards.length ? (
+                        launchCards?.length ? (
                             <>
                                 <div className="">
                                     {launchCards.map(({ id, project, swap, token }) => (
@@ -93,7 +93,7 @@ const Launchpad = () => {
                     ) : isError ? (
                         <ErrorResult>{t("error")}</ErrorResult>
                     ) :
-                        launchCards.length ? (
+                        launchCards?.length ? (
                             <>
                                 <div className="">
                                     {launchCards.map(({ id, project, swap, token }) => (
@@ -126,7 +126,7 @@ const Launchpad = () => {
                     ) : isError ? (
                         <ErrorResult>{t("error")}</ErrorResult>
                     ) :
-                        launchCards.length ? (
+                        launchCards?.length ? (
                             <>
                                 <div className="">
                                     {launchCards.map(({ id, project, swap, token }) => (

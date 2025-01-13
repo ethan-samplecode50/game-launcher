@@ -26,7 +26,7 @@ const Home = () => {
         let regexp = /android|iphone|kindle|ipad/i;
         let isMobileDevice = regexp.test(details);
         if (isMobileDevice) {
-            toast.custom((t) => (
+            toast.custom(() => (
                 <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
                     <div className="w-full rounded-3xl mb-7 p-1 gradient-bg mt-60 inline-block">
                         <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center ">

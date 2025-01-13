@@ -19,15 +19,15 @@ const Token = () => {
     const { data: userStakeData, isLoading: isStakeLoading } = useGetBoomStakeInfo();
     const { data: stakingText } = useGetStakingTexts();
 
-    const { mutate: mutateDissolve, isLoading: isDissolveLoading } = useDissolveBoomStakes();
-    const { mutate: mutateDisburse, isLoading: isDisburseLoading } = useDisburseBoomStakes();
+    const { mutate: mutateDissolve, isPending: isDissolveLoading } = useDissolveBoomStakes();
+    const { mutate: mutateDisburse, isPending: isDisburseLoading } = useDisburseBoomStakes();
 
     const onTransferClick = (ledger: string, principal: string) => {
         navigate(navPaths.transfer + `/${ledger}`);
     };
 
     const onDepositClick = (principal: string) => {
-        toast.custom((t) => (
+        toast.custom(() => (
             <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
                 <div className="w-2/3 rounded-3xl p-0.5 gradient-bg mt-48 inline-block">
                     <div className="h-full w-auto dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">
@@ -47,7 +47,7 @@ const Token = () => {
     };
 
     const onDissolveClick = () => {
-        toast.custom((t) => (
+        toast.custom(() => (
             <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
                 <div className="w-2/3 rounded-3xl p-0.5 gradient-bg mt-48 inline-block">
                     <div className="h-full w-auto dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">
@@ -80,7 +80,7 @@ const Token = () => {
                 ) : isError ? (
                     <ErrorResult>{t("error")}</ErrorResult>
                 ) :
-                    data.tokens.length ? (
+                    data?.tokens.length ? (
                         <>
                             <div className="w-full">
                                 {data.tokens.map(({ name, symbol, logo, balance, fee, ledger }) => (

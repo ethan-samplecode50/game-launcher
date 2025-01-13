@@ -165,7 +165,7 @@ export const useGetTokenCycleBalance = (
 
 export const useCreateWorldData = () => {
   const { session } = useAuthContext();
-  useMutation({
+  return useMutation({
     mutationFn: async (payload: CreateWorldData) => {
       try {
         const { actor, methods } = await useWorldDeployerClient(session?.identity);

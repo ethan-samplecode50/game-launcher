@@ -34,7 +34,7 @@ const PhoneOtpPage = () => {
         resolver: zodResolver(scheme),
     });
 
-    const { data: result, mutate: verifyPhone, isLoading: isLoadingVerifyOtp } = useVerifyPhone();
+    const { data: result, mutate: verifyPhone, isPending: isLoadingVerifyOtp } = useVerifyPhone();
 
     const onVerifyPhone = (values: Data) => {
         verifyPhone(
