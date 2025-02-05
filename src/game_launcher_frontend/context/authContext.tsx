@@ -26,17 +26,6 @@ export const AuthContextProvider = ({ children }: React.PropsWithChildren) => {
   const { disconnect, isConnecting, user } = useAuth();
   const identity = useIdentity();
 
-
-  // const assignSession = (nfid : NFID) => {
-  //   const identity = nfid.getIdentity();
-  //   const address = identity.getPrincipal().toString();
-
-  //   setSession({
-  //     identity, 
-  //     address
-  //   });
-  // };
-
   const assignKitSession = () => {
     const address = (user?.principal).toString();
     setSession({
@@ -45,27 +34,8 @@ export const AuthContextProvider = ({ children }: React.PropsWithChildren) => {
     });
   };
 
-  // const checkAuth = async () => {
-  //   try {
-  //     const nfid = await getNfid();
-  //     const isAuthenticated = nfid.isAuthenticated;
-  //     if(!isAuthenticated) return;
-  //     assignSession(nfid);
-  //   } catch (error) {
-  //     console.log("err while checking auth", error);
-  //     setSession(null);
-  //   } finally {
-  //     setIsLoading(false);
-  //   };
-  // };
-
   const checkKitAuth = async () => {
     try {
-      // const nfid = await getNfid();
-      // const isAuthenticated = nfid.isAuthenticated;
-      // if(!isAuthenticated) return;
-      // assignSession(nfid);
-
       if (user && !isConnecting) {
         assignKitSession();
       } else return;
@@ -78,28 +48,15 @@ export const AuthContextProvider = ({ children }: React.PropsWithChildren) => {
   };
 
   React.useEffect(() => {
-    // checkAuth();
     checkKitAuth();
   }, [isConnecting]);
 
   const logout = async () => {
-    // const nfid = await getNfid();
-    // await nfid.logout();
-    // setSession(null);
-
     await disconnect();
     setSession(null);
   };
 
   const login = async () => {
-    // const nfid = await getNfid();
-    // const isAuthenticated = nfid.isAuthenticated;
-    // if(isAuthenticated) return assignSession(nfid);
-    // await nfidEmbedLogin(nfid);
-    // window.location.reload();
-    // return checkAuth();
-
-    // window.location.reload();
     return checkKitAuth();
   };
 

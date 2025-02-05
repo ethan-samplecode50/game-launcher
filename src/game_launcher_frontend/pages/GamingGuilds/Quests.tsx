@@ -101,14 +101,6 @@ const Quests = () => {
                     }}>MINE</Button>
                     <div className="absolute top-52 left-6 px-4 rounded-3xl font-bold text-base bg-sky-500">Frenzy Miner Game is Live. Mine $FRENZY now!</div>
                 </div>
-                <div className="h-64 rounded-3xl gradient-bg relative">
-                    <img src="diggy_cover.png" className="w-full h-64 rounded-3xl p-1" />
-                    <Button rightArrow className="top-4 right-0 ml-auto gradient-bg-blue h-8 absolute mr-4" onClick={async () => {
-                        let url = "https://hpalt-7yaaa-aaaal-amr3a-cai.raw.icp0.io/";
-                        window.open(url, "_blank");
-                    }}>MINE</Button>
-                    <div className="absolute top-52 left-6 px-4 rounded-3xl font-bold text-base bg-sky-500">$DIGGY - Proof of Work Mining Event is LIVE. Participate Now!</div>
-                </div>
             </div>
             {/* <Space size="small" />
             <div className="flex gradient-bg-amber w-1/4 rounded-primary">

@@ -1,5 +1,6 @@
 import { useAssetClient, useGameClient } from "@/hooks";
 import { Base64, CreateGameFiles, GameFile, CreateChunkType, GameDistributedFile } from "@/types";
+import { Identity } from "@dfinity/agent";
 
 export const b64toArrays = (base64: Base64) => {
   let encoded = base64.toString().replace(/^data:(.*,)?/, "");
@@ -159,8 +160,9 @@ export const getGameFiles = async (file: File) => {
 export const uploadGameFiles = async (
   canisterId: string,
   files: GameFile[],
+  identity: Identity | undefined
 ) => {
-  const { actor, methods } = await useAssetClient(canisterId);
+  const { actor, methods } = await useAssetClient(canisterId, identity);
 
   const r = {};
   await actor[methods.clear](r);
@@ -241,9 +243,9 @@ export const uploadZip = async ({
   canister_id,
   description,
   name,
-  files,
-}: CreateGameFiles) => {
-  const { actor, methods } = await useAssetClient(canister_id);
+  files
+}: CreateGameFiles, identity: Identity | undefined) => {
+  const { actor, methods } = await useAssetClient(canister_id, identity);
   const { actor: gameActor, methods: gameMethods } = await useGameClient();
 
   const r = {};

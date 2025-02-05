@@ -143,9 +143,9 @@ export const useCreateGameFiles = () => {
     mutationFn: async (payload: CreateGameFiles) => {
       try {
         if (payload.platform === "Browser") {
-          await uploadGameFiles(payload.canister_id, payload.files);
+          await uploadGameFiles(payload.canister_id, payload.files, session?.identity);
         } else {
-          await uploadZip(payload);
+          await uploadZip(payload, session?.identity);
         }
 
         return payload.canister_id;
@@ -400,6 +400,7 @@ export const useUpdateGameSubmit = () => {
       }
 
       if (files.length) {
+        console.log(session?.address);
         await payload.mutateFiles(
           { canister_id, description, name, platform, files, visibility },
           {

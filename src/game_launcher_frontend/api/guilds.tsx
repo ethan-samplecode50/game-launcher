@@ -1099,10 +1099,10 @@ export const useGetTotalQuests = (): UseQueryResult<number> => {
 export const useGetUserVerifiedStatus = (): UseQueryResult<VerifiedStatus> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.verified_status],
+        queryKey: [queryKeys.verified_status, session],
         queryFn: async () => {
             const { actor, methods } = await useGamingGuildsClient(session?.identity);
-            let current_user_principal = (session?.identity?.getPrincipal()) ? ((session?.identity?.getPrincipal()).toString()) : "2vxsx-fae";
+            let current_user_principal = ((session?.identity?.getPrincipal())?.toString() != undefined) ? (session?.identity?.getPrincipal())?.toString() : "2vxsx-fae";
             var res: VerifiedStatus = {
                 emailVerified: false,
                 phoneVerified: false
@@ -1162,13 +1162,15 @@ export const useClaimReward = () => {
                         ok: ActionReturn[];
                         err: string | undefined;
                     };
+                    console.log(result);
                     if (result.ok == undefined) {
                         throw (result.err);
                     }
                 }
             } catch (error) {
                 if (error instanceof Error) {
-                    throw error.message;
+                    console.log(error.message);
+                    throw new Error(error.message);
                 }
                 throw serverErrorMsg;
             }

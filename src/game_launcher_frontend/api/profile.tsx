@@ -761,8 +761,7 @@ export const useGetUserProfileDetail = (): UseQueryResult<UserProfile> => {
     return useQuery({
         queryKey: [queryKeys.profile, session],
         queryFn: async () => {
-            let current_user_principal = ((session?.identity?.getPrincipal())?.toString() != undefined) ? (session?.identity?.getPrincipal())?.toString() : "";
-            console.log(current_user_principal);
+            let current_user_principal = ((session?.identity?.getPrincipal())?.toString() != undefined) ? (session?.identity?.getPrincipal())?.toString() : "2vxsx-fae";
             let response: UserProfile = {
                 uid: current_user_principal ? current_user_principal : "",
                 username: current_user_principal ? (current_user_principal).substring(0, 10) + "..." : "",
