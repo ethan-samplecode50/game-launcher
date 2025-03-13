@@ -68,6 +68,11 @@ export const idlFactory = ({ IDL }) => {
     }),
     'canister' : IDL.Text,
   });
+  const BurnIcrc = IDL.Record({
+    'minter' : IDL.Text,
+    'canister' : IDL.Text,
+    'quantity' : IDL.Float64,
+  });
   const SetNumber = IDL.Record({
     'fieldName' : IDL.Text,
     'fieldValue' : IDL.Variant({
@@ -152,6 +157,7 @@ export const idlFactory = ({ IDL }) => {
         'actionExpirationTimestamp' : IDL.Opt(IDL.Nat),
         'actionHistory' : IDL.Vec(
           IDL.Variant({
+            'burnIcrc' : BurnIcrc,
             'updateEntity' : UpdateEntity,
             'updateAction' : UpdateAction,
             'transferIcrc' : TransferIcrc,
@@ -171,6 +177,7 @@ export const idlFactory = ({ IDL }) => {
   const ActionOutcomeOption = IDL.Record({
     'weight' : IDL.Float64,
     'option' : IDL.Variant({
+      'burnIcrc' : BurnIcrc,
       'updateEntity' : UpdateEntity,
       'updateAction' : UpdateAction,
       'transferIcrc' : TransferIcrc,
@@ -214,6 +221,7 @@ export const idlFactory = ({ IDL }) => {
     'wid' : worldId,
     'appliedAt' : IDL.Nat,
     'option' : IDL.Variant({
+      'burnIcrc' : BurnIcrc,
       'updateEntity' : UpdateEntity,
       'updateAction' : UpdateAction,
       'transferIcrc' : TransferIcrc,
@@ -240,6 +248,12 @@ export const idlFactory = ({ IDL }) => {
     'isValid' : IDL.Bool,
   });
   const Result_8 = IDL.Variant({ 'ok' : ActionStatusReturn, 'err' : IDL.Text });
+  const EXTStake = IDL.Record({
+    'staker' : IDL.Text,
+    'dissolvedAt' : IDL.Int,
+    'stakedAt' : IDL.Int,
+    'tokenIndex' : IDL.Nat32,
+  });
   const ActionState = IDL.Record({
     'actionCount' : IDL.Nat,
     'intervalStartTs' : IDL.Nat,
@@ -269,12 +283,6 @@ export const idlFactory = ({ IDL }) => {
     'amount' : IDL.Nat,
   });
   const Result_6 = IDL.Variant({ 'ok' : ICRCStake, 'err' : IDL.Text });
-  const EXTStake = IDL.Record({
-    'staker' : IDL.Text,
-    'dissolvedAt' : IDL.Int,
-    'stakedAt' : IDL.Int,
-    'tokenIndex' : IDL.Nat32,
-  });
   const GlobalPermission = IDL.Record({ 'wid' : worldId });
   const ActionArg = IDL.Record({
     'fields' : IDL.Vec(Field),
@@ -289,6 +297,20 @@ export const idlFactory = ({ IDL }) => {
     'callerOutcomes' : IDL.Vec(ActionOutcomeOption),
   });
   const Result_4 = IDL.Variant({ 'ok' : ActionReturn, 'err' : IDL.Text });
+  const Balance = IDL.Nat;
+  const AccountIdentifier = IDL.Text;
+  const TokenIdentifier = IDL.Text;
+  const TransferResponse = IDL.Variant({
+    'ok' : Balance,
+    'err' : IDL.Variant({
+      'CannotNotify' : AccountIdentifier,
+      'InsufficientBalance' : IDL.Null,
+      'InvalidToken' : TokenIdentifier,
+      'Rejected' : IDL.Null,
+      'Unauthorized' : AccountIdentifier,
+      'Other' : IDL.Text,
+    }),
+  });
   const BlockIndex__1 = IDL.Nat64;
   const Tokens__1 = IDL.Record({ 'e8s' : IDL.Nat64 });
   const TransferError__1 = IDL.Variant({
@@ -452,6 +474,16 @@ export const idlFactory = ({ IDL }) => {
       ),
     'getAllActions' : IDL.Func([], [IDL.Vec(Action)], ['query']),
     'getAllConfigs' : IDL.Func([], [IDL.Vec(StableConfig)], ['query']),
+    'getAllExtStakesInfo' : IDL.Func(
+        [],
+        [IDL.Vec(IDL.Tuple(IDL.Text, EXTStake))],
+        ['query'],
+      ),
+    'getAllSpecificCollectionExtStakesInfo' : IDL.Func(
+        [IDL.Text],
+        [IDL.Vec(IDL.Tuple(IDL.Text, EXTStake))],
+        ['query'],
+      ),
     'getAllUserActionStates' : IDL.Func(
         [IDL.Record({ 'uid' : IDL.Text })],
         [Result_7],
@@ -473,6 +505,7 @@ export const idlFactory = ({ IDL }) => {
         ['composite_query'],
       ),
     'getCurrentDauCount' : IDL.Func([], [IDL.Nat], ['query']),
+    'getEliteStakeUsers' : IDL.Func([], [IDL.Vec(IDL.Text)], ['query']),
     'getEntityPermissionsOfWorld' : IDL.Func(
         [],
         [
@@ -484,6 +517,7 @@ export const idlFactory = ({ IDL }) => {
       ),
     'getGlobalPermissionsOfWorld' : IDL.Func([], [IDL.Vec(worldId)], []),
     'getOwner' : IDL.Func([], [IDL.Text], ['query']),
+    'getProStakeUsers' : IDL.Func([], [IDL.Vec(IDL.Text)], ['query']),
     'getProcessActionCount' : IDL.Func([], [IDL.Nat], ['query']),
     'getTokenIndex' : IDL.Func([IDL.Text], [IDL.Nat32], ['query']),
     'getUserBoomStakeInfo' : IDL.Func([IDL.Text], [Result_6], ['query']),
@@ -563,6 +597,18 @@ export const idlFactory = ({ IDL }) => {
       ),
     'resetActionsAndConfigsToHardcodedTemplate' : IDL.Func([], [Result_3], []),
     'setDevWorldCanisterId' : IDL.Func([IDL.Text], [], []),
+    'settleExtStakesErr' : IDL.Func(
+        [
+          IDL.Record({
+            'staker' : IDL.Text,
+            'tokenIndex' : IDL.Nat32,
+            'removeStakes' : IDL.Bool,
+            'collectionCanisterId' : IDL.Text,
+          }),
+        ],
+        [TransferResponse],
+        [],
+      ),
     'stakeBoomTokens' : IDL.Func(
         [IDL.Nat, IDL.Text, IDL.Text, IDL.Nat, ICRCStakeKind],
         [Result_2],

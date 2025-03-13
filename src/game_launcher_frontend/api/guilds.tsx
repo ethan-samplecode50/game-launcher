@@ -284,7 +284,7 @@ const getFieldsOfConfig = (configs: GuildConfig[], config: string) => {
     return res;
 };
 
-const getTypeFieldOfConfig = (configs: GuildConfig[], config: string) => {
+export const getTypeFieldOfConfig = (configs: GuildConfig[], config: string) => {
     for (let i = 0; i < (configs.length) ? configs.length : 0; i += 1) {
         if (configs[i].cid == config) {
             for (let j = 0; j < configs[i].fields.length; j += 1) {
@@ -723,7 +723,8 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                             isDailyQuest: false,
                             resetsIn: ""
                         },
-                        kind: "Gaming"
+                        kind: "Gaming",
+                        quest_type: "transfer"
                     };
                     if (configs[i].cid == actions[k].aid) {
                         entry.kind = getTypeFieldOfConfig(configs, configs[i].cid) as "Gaming" | "Featured" | "Social";
@@ -1049,10 +1050,12 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                     final_response.push(response[x]);
                 }
             };
+            let bgg_quests_type = getTypeFieldOfConfig(configs, "bgg_quests_type") as "transfer" | "burn";
             for (let x = 0; x < response.length; x += 1) {
                 if (response[x].type == "Claimed") {
                     final_response.push(response[x]);
                 }
+                response[x].quest_type = bgg_quests_type;
             };
             let sorted_final_response: GuildCard[] = [];
             let sorting_kinds: String[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Gaming", "Social"];

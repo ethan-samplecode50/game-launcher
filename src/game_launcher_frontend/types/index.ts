@@ -258,6 +258,7 @@ export interface GuildCard {
     resetsIn: string;
   };
   kind: "Gaming" | "Featured" | "Social";
+  quest_type: "transfer" | "burn"
 }
 
 export interface Member {

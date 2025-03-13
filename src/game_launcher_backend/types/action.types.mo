@@ -42,6 +42,11 @@ module {
     };
 
     //OTHER ACTION OUTCOMES
+    public type BurnIcrc = {
+        quantity : Float;
+        canister : Text;
+        minter : Text;
+    };
     public type TransferIcrc = {
         quantity : Float;
         canister : Text;
@@ -123,6 +128,7 @@ module {
     public type ActionOutcomeHistory = {
         wid : TGlobal.worldId;
         option : {
+            #burnIcrc : BurnIcrc;
             #transferIcrc : TransferIcrc;
             #mintNft : MintNft;
             #updateEntity : UpdateEntity;
@@ -133,6 +139,7 @@ module {
     public type ActionOutcomeOption = {
         weight : Float;
         option : {
+            #burnIcrc : BurnIcrc;
             #transferIcrc : TransferIcrc;
             #mintNft : MintNft;
             #updateEntity : UpdateEntity;
@@ -155,6 +162,7 @@ module {
             actionStartTimestamp : ?Nat;
             actionExpirationTimestamp : ?Nat;
             actionHistory : [{
+                #burnIcrc : BurnIcrc;
                 #transferIcrc : TransferIcrc;
                 #mintNft : MintNft;
                 #updateEntity : UpdateEntity;

@@ -96,52 +96,12 @@ const Quests = () => {
                 <div className="h-64 rounded-3xl gradient-bg relative">
                     <img src="frenzy_banner.png" className="w-full h-64 rounded-3xl p-1" />
                     <Button rightArrow className="top-4 right-0 ml-auto gradient-bg-blue h-8 absolute mr-4" onClick={async () => {
-                        let url = "https://53i7u-vqaaa-aaaal-artca-cai.raw.icp0.io/";
+                        let url = "https://fxcjx-cyaaa-aaaal-ar5uq-cai.raw.icp0.io/";
                         window.open(url, "_blank");
                     }}>MINE</Button>
                     <div className="absolute top-52 left-6 px-4 rounded-3xl font-bold text-base bg-sky-500">Frenzy Miner Game is Live. Mine $FRENZY now!</div>
                 </div>
             </div>
-            {/* <Space size="small" />
-            <div className="flex gradient-bg-amber w-1/4 rounded-primary">
-                <div className="pl-4 py-1 text-2xl font-bold">FEATURED</div>
-                <div className="pl-1 pt-2.5 text-xxl font-bold">QUESTS</div>
-            </div>
-            <div className="">
-                {isLoading ? (
-                    <LoadingResult>{t("gaming_guilds.Quests.feature_loading")}</LoadingResult>
-                ) : isError ? (
-                    <ErrorResult>{t("error")}</ErrorResult>
-                ) :
-                    doesQuestKindExist("Featured") ? (
-                        <>
-                            <div className="grid grid-cols-2 gap-4">
-                                {configs.map(({ title, image, rewards, countCompleted, gameUrl, mustHave, progress, expiration, type, aid, description, gamersImages, dailyQuest, kind }) => {
-                                    return (kind == "Featured") ? <div key={aid}>
-                                        <GuildCard
-                                            aid={aid}
-                                            title={title}
-                                            description={description}
-                                            image={image}
-                                            rewards={rewards}
-                                            countCompleted={countCompleted}
-                                            gameUrl={gameUrl}
-                                            mustHave={mustHave}
-                                            progress={progress}
-                                            expiration={expiration}
-                                            type={type}
-                                            gamersImages={gamersImages}
-                                            dailyQuest={dailyQuest}
-                                        />
-                                    </div> : <></>
-                                })}
-                                <EmptyGameCard length={configs.length} />
-                            </div>
-                        </>
-                    ) : (
-                        <NoDataResult>{t("gaming_guilds.quest_kinds.feature_error")}</NoDataResult>
-                    )}
-            </div> */}
             <div className="flex gradient-bg-amber w-1/4 rounded-primary">
                 <div className="pl-4 py-1 text-2xl font-bold">GAMING</div>
                 <div className="pl-1 pt-2.5 text-xxl font-bold">QUESTS</div>
@@ -155,7 +115,7 @@ const Quests = () => {
                     doesQuestKindExist("Gaming") ? (
                         <>
                             <div className="grid grid-cols-2 gap-4">
-                                {configs.map(({ title, image, rewards, countCompleted, gameUrl, mustHave, progress, expiration, type, aid, description, gamersImages, dailyQuest, kind }) => {
+                                {configs.map(({ title, image, rewards, countCompleted, gameUrl, mustHave, progress, expiration, type, aid, description, gamersImages, dailyQuest, kind, quest_type }) => {
                                     return (kind != "Social") ? <div key={aid}>
                                         <GuildCard
                                             aid={aid}
@@ -171,6 +131,7 @@ const Quests = () => {
                                             type={type}
                                             gamersImages={gamersImages}
                                             dailyQuest={dailyQuest}
+                                            quest_type={quest_type}
                                         />
                                     </div> : <></>
                                 })}
@@ -194,7 +155,7 @@ const Quests = () => {
                     doesQuestKindExist("Social") ? (
                         <>
                             <div className="grid grid-cols-2 gap-4">
-                                {configs.map(({ title, image, rewards, countCompleted, gameUrl, mustHave, progress, expiration, type, aid, description, gamersImages, dailyQuest, kind }) => {
+                                {configs.map(({ title, image, rewards, countCompleted, gameUrl, mustHave, progress, expiration, type, aid, description, gamersImages, dailyQuest, kind, quest_type }) => {
                                     return (kind == "Social") ? <div key={aid}>
                                         <GuildCard
                                             aid={aid}
@@ -210,6 +171,7 @@ const Quests = () => {
                                             type={type}
                                             gamersImages={gamersImages}
                                             dailyQuest={dailyQuest}
+                                            quest_type={quest_type}
                                         />
                                     </div> : <></>
                                 })}

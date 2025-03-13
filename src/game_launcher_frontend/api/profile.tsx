@@ -19,6 +19,7 @@ import Tokens from "../locale/en/Tokens.json";
 import Nfts from "../locale/en/Nfts.json";
 import { string } from "zod";
 import { AccountIdentifier } from "@dfinity/ledger-icp";
+import { getTypeFieldOfConfig } from "./guilds";
 
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const queryKeys = {
@@ -416,9 +417,12 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                         dailyQuest: {
                             isDailyQuest: false,
                             resetsIn: ""
-                        }
+                        },
+                        kind: "Gaming",
+                        quest_type: "transfer"
                     };
                     if (configs[i].cid == actions[k].aid) {
+                        entry.kind = getTypeFieldOfConfig(configs, configs[i].cid) as "Gaming" | "Featured" | "Social";
                         let diff: bigint = 0n;
                         let config_fields: { name: string; imageUrl: string; gameUrl: string; description: string; } = getFieldsOfConfig(configs, configs[i].cid);
                         entry.aid = actions[k].aid;
@@ -495,7 +499,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                                             let world_configs = other_worlds_configs.get(world_id);
                                             let fields = getFieldsOfConfig(world_configs, actionHistoryConstraints.updateEntity.eid);
                                             if (fields.name != "" && fields.imageUrl != "") {
-                                                if (actionHistoryConstraints.updateEntity.eid.includes("badge") || actionHistoryConstraints.updateEntity.eid.includes("Badge")) {
+                                                if (actionHistoryConstraints.updateEntity.eid.includes("badge") || actionHistoryConstraints.updateEntity.eid.includes("Badge") || actionHistoryConstraints.updateEntity.eid.includes("stake") || actionHistoryConstraints.updateEntity.eid.includes("Stake")) {
                                                     let mustHaveEntry = {
                                                         name: fields.name,
                                                         imageUrl: fields.imageUrl,
@@ -518,7 +522,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                                         } else {
                                             let fields = getFieldsOfConfig(configs, status.actionHistoryStatus[x].eid);
                                             if (fields.name != "" && fields.imageUrl != "") {
-                                                if (status.actionHistoryStatus[x].eid.includes("badge") || status.actionHistoryStatus[x].eid.includes("Badge")) {
+                                                if (status.actionHistoryStatus[x].eid.includes("badge") || status.actionHistoryStatus[x].eid.includes("Badge") || status.actionHistoryStatus[x].eid.includes("stake") || status.actionHistoryStatus[x].eid.includes("Stake")) {
                                                     let mustHaveEntry = {
                                                         name: fields.name,
                                                         imageUrl: fields.imageUrl,
@@ -545,7 +549,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                                         let expected = (status.entitiesStatus[x].expectedValue).split(".")[0].toString();
                                         let fields = getFieldsOfConfig(configs, status.entitiesStatus[x].eid);
                                         if (fields.name != "" && fields.imageUrl != "") {
-                                            if (status.entitiesStatus[x].eid.includes("badge") || status.entitiesStatus[x].eid.includes("Badge")) {
+                                            if (status.entitiesStatus[x].eid.includes("badge") || status.entitiesStatus[x].eid.includes("Badge") || status.entitiesStatus[x].eid.includes("stake") || status.entitiesStatus[x].eid.includes("Stake")) {
                                                 let mustHaveEntry = {
                                                     name: fields.name,
                                                     imageUrl: fields.imageUrl,
@@ -567,7 +571,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                                         };
                                         fields = getFieldsOfConfig(configs, status.entitiesStatus[x].fieldName);
                                         if (fields.name != "" && fields.imageUrl != "") {
-                                            if (status.entitiesStatus[x].fieldName.includes("badge") || status.entitiesStatus[x].fieldName.includes("Badge")) {
+                                            if (status.entitiesStatus[x].fieldName.includes("badge") || status.entitiesStatus[x].fieldName.includes("Badge") || status.entitiesStatus[x].fieldName.includes("stake") || status.entitiesStatus[x].fieldName.includes("Stake")) {
                                                 let mustHaveEntry = {
                                                     name: fields.name,
                                                     imageUrl: fields.imageUrl,
@@ -726,11 +730,6 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                 };
             };
             let final_response: GuildCard[] = [];
-            // for (let x = 0; x < response.length; x += 1) {
-            //     if(current_user_principal == "2vxsx-fae") {
-            //         response[x].type = "Incomplete";
-            //     };
-            // };
             for (let x = 0; x < response.length; x += 1) {
                 if (response[x].type == "Completed") {
                     final_response.push(response[x]);
@@ -746,12 +745,23 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                     final_response.push(response[x]);
                 }
             };
+            let bgg_quests_type = getTypeFieldOfConfig(configs, "bgg_quests_type") as "transfer" | "burn";
             for (let x = 0; x < response.length; x += 1) {
                 if (response[x].type == "Claimed") {
                     final_response.push(response[x]);
                 }
+                response[x].quest_type = bgg_quests_type;
             };
-            return final_response;
+            let sorted_final_response: GuildCard[] = [];
+            let sorting_kinds: String[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Gaming", "Social"];
+            for(let i = 0; i < sorting_kinds.length; i += 1) {
+                for(let j = 0; j < final_response.length; j += 1) {
+                    if(final_response[j].kind == sorting_kinds[i]) {
+                        sorted_final_response.push(final_response[j]);
+                    }
+                };
+            };
+            return sorted_final_response;
         },
     });
 };

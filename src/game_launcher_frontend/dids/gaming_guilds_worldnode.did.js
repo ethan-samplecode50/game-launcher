@@ -9,6 +9,11 @@ export const idlFactory = ({ IDL }) => {
     'intervalStartTs' : IDL.Nat,
     'actionId' : IDL.Text,
   });
+  const BurnIcrc = IDL.Record({
+    'minter' : IDL.Text,
+    'canister' : IDL.Text,
+    'quantity' : IDL.Float64,
+  });
   const entityId = IDL.Text;
   const worldId = IDL.Text;
   const SetNumber = IDL.Record({
@@ -89,6 +94,7 @@ export const idlFactory = ({ IDL }) => {
   const ActionOutcomeOption = IDL.Record({
     'weight' : IDL.Float64,
     'option' : IDL.Variant({
+      'burnIcrc' : BurnIcrc,
       'updateEntity' : UpdateEntity,
       'updateAction' : UpdateAction,
       'transferIcrc' : TransferIcrc,
@@ -102,6 +108,7 @@ export const idlFactory = ({ IDL }) => {
     'wid' : worldId,
     'appliedAt' : IDL.Nat,
     'option' : IDL.Variant({
+      'burnIcrc' : BurnIcrc,
       'updateEntity' : UpdateEntity,
       'updateAction' : UpdateAction,
       'transferIcrc' : TransferIcrc,
@@ -151,6 +158,11 @@ export const idlFactory = ({ IDL }) => {
     IDL.Variant({ 'branch' : Branch, 'leaf' : Leaf, 'empty' : IDL.Null })
   );
   const UserNode = IDL.Service({
+    'addTrustedOrigins' : IDL.Func(
+        [IDL.Record({ 'originUrl' : IDL.Text })],
+        [],
+        [],
+      ),
     'adminCreateUser' : IDL.Func([IDL.Text], [], []),
     'applyOutcomes' : IDL.Func(
         [userId, ActionState, IDL.Vec(ActionOutcomeOption)],
@@ -240,6 +252,7 @@ export const idlFactory = ({ IDL }) => {
     'getAllUserIds' : IDL.Func([], [IDL.Vec(userId)], ['query']),
     'getAllWorldUserIds' : IDL.Func([worldId], [IDL.Vec(userId)], ['query']),
     'getEntity' : IDL.Func([userId, worldId, entityId], [StableEntity], []),
+    'getHistoryCounter' : IDL.Func([], [IDL.Nat], ['query']),
     'getSpecificUserEntities' : IDL.Func(
         [userId, worldId, IDL.Vec(entityId)],
         [Result_1],
@@ -276,8 +289,14 @@ export const idlFactory = ({ IDL }) => {
         [Result_1],
         ['composite_query'],
       ),
+    'get_trusted_origins' : IDL.Func([], [IDL.Vec(IDL.Text)], []),
     'grantEntityPermission' : IDL.Func([IDL.Text, EntityPermission], [], []),
     'grantGlobalPermission' : IDL.Func([IDL.Text, GlobalPermission], [], []),
+    'icrc28_trusted_origins' : IDL.Func(
+        [],
+        [IDL.Record({ 'trusted_origins' : IDL.Vec(IDL.Text) })],
+        [],
+      ),
     'importAllPermissionsOfWorld' : IDL.Func(
         [IDL.Text, IDL.Text],
         [Result],
@@ -291,6 +310,11 @@ export const idlFactory = ({ IDL }) => {
       ),
     'removeEntityPermission' : IDL.Func([IDL.Text, EntityPermission], [], []),
     'removeGlobalPermission' : IDL.Func([IDL.Text, GlobalPermission], [], []),
+    'removeTrustedOrigins' : IDL.Func(
+        [IDL.Record({ 'originUrl' : IDL.Text })],
+        [],
+        [],
+      ),
     'synchronizeEntityPermissions' : IDL.Func([IDL.Text, Trie_1], [], []),
     'synchronizeGlobalPermissions' : IDL.Func([Trie], [], []),
     'updateEntity' : IDL.Func(

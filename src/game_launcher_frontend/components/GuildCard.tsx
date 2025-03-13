@@ -35,6 +35,7 @@ interface CardProps {
     isDailyQuest: boolean;
     resetsIn: string;
   };
+  quest_type: "transfer" | "burn"
 }
 
 const GuildCard = ({
@@ -51,7 +52,8 @@ const GuildCard = ({
   onClick,
   type,
   gamersImages,
-  dailyQuest
+  dailyQuest,
+  quest_type
 }: CardProps) => {
   const [iframe, setIframe] = React.useState(false);
   const { t } = useTranslation();
@@ -259,7 +261,7 @@ const GuildCard = ({
         (type === "Completed") ?
           <div className={cx(
             "w-full rounded-3xl mb-3 p-0.5",
-            !isSuccess ? "gradient-bg-green" : "gradient-bg-grey"
+            isSuccess ? "gradient-bg-grey" : (quest_type == "transfer") ? "gradient-bg-green" : "gradient-bg-orange"
           )}>
             <div className="flex h-64 w-full dark:bg-dark bg-white rounded-3xl p-4 dark:text-white text-black">
               <div className="w-4/12 relative">
@@ -269,16 +271,19 @@ const GuildCard = ({
               <div className="w-8/12 ml-4">
                 <div className="w-full flex">
                   <div className="text-xl font-semibold mt-1">{title}</div>
-                  <Button className="order-2 ml-auto gradient-bg-green h-8" onClick={() => {
-                    if (session == null) return setIsOpenNavSidebar(true);
-                    if (!checkUserDetailsExist(userProfile)) return handleUserDetailsNotExist();
-                    if (!checkDiscordLoginQuestAndUserDiscordDetails(userProfile)) {
-                      handleUserDiscordDetailsNotExist();
-                    } else if (!checkTwitterLoginQuestAndUserTwitterDetails(userProfile)) {
-                      handleUserTwitterDetailsNotExist();
-                    }
-                    mutate({ aid, rewards });
-                  }} isLoading={isPending} isClaimSuccess={isSuccess}>{(aid.includes("twitter") && !aid.includes("twitter_login")) ? t("gaming_guilds.Quests.twitter_quest_button") : t("gaming_guilds.Quests.complete_button")}</Button>
+                  <Button className={
+                    cx("order-2 ml-auto h-8",
+                      (quest_type == "transfer") ? "gradient-bg-green" : "gradient-bg-orange"
+                    )} onClick={() => {
+                      if (session == null) return setIsOpenNavSidebar(true);
+                      if (!checkUserDetailsExist(userProfile)) return handleUserDetailsNotExist();
+                      if (!checkDiscordLoginQuestAndUserDiscordDetails(userProfile)) {
+                        handleUserDiscordDetailsNotExist();
+                      } else if (!checkTwitterLoginQuestAndUserTwitterDetails(userProfile)) {
+                        handleUserTwitterDetailsNotExist();
+                      }
+                      mutate({ aid, rewards });
+                    }} isLoading={isPending} isClaimSuccess={isSuccess}>{(aid.includes("twitter") && !aid.includes("twitter_login")) ? t("gaming_guilds.Quests.twitter_quest_button") : (quest_type == "transfer") ? t("gaming_guilds.Quests.complete_button") : t("gaming_guilds.Quests.burn_button")}</Button>
                 </div>
                 <div className="text-sm font-light mt-2">{description}</div>
                 {
