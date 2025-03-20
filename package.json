@@ -31,7 +31,7 @@
     "@mui/icons-material": "^6.3.0",
     "@mui/material": "^6.3.0",
     "@nfid/embed": "^0.10.3",
-    "@nfid/identitykit": "^1.0.7",
+    "@nfid/identitykit": "^1.0.10",
     "@sendgrid/mail": "^8.1.4",
     "@superfaceai/passport-twitter-oauth2": "github:superfaceai/passport-twitter-oauth2",
     "@syncfusion/ej2-react-popups": "^28.1.33",

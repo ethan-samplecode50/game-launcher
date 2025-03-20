@@ -36,12 +36,13 @@ root.render(
       <QueryClientProvider client={queryClient}>
         <IdentityKitProvider
           authType={IdentityKitAuthType.DELEGATION}
-          signers={[NFIDW]}
+          signers={[ NFIDW ]}
           signerClientOptions={{
             derivationOrigin: "https://7p3gx-jaaaa-aaaal-acbda-cai.ic0.app",
             keyType: 'Ed25519',
             idleOptions: { idleTimeout: 1000 * 60 * 60 * 24 },
           }}
+          discoverExtensionSigners={false}
         >
           <App />
         </IdentityKitProvider>
