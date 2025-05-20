@@ -4978,7 +4978,7 @@ actor class WorldTemplate(owner : Principal) = this {
         owner = Principal.fromText(toPrincipal);
         subaccount = null;
       };
-      fee = ?100000;
+      fee = ?1000000;
       memo = ?Text.encodeUtf8("BOOM-Token-locking/unlocking");
       from_subaccount = null;
       created_at_time = null;
@@ -5001,12 +5001,12 @@ actor class WorldTemplate(owner : Principal) = this {
             case (#pro) {
               let difference_for_tier_upgrade : Nat = _eliteStake - _proStake;
               if (amt < difference_for_tier_upgrade) {
-                let _ = await transferBoom_(fromPrincipal, amt - 100000);
+                let _ = await transferBoom_(fromPrincipal, amt - 1000000);
                 return #err("you are already PRO staker and the amount transferred is not sufficient to upgrade tier to ELITE.");
               } else {
                 switch (kind) {
                   case (#pro) {
-                    let _ = await transferBoom_(fromPrincipal, amt - 100000);
+                    let _ = await transferBoom_(fromPrincipal, amt - 1000000);
                     return #err("you are already a PRO Staker. If you want to upgrade to ELITE, clicke on ELITE BOOM staker.");
                   };
                   case (#elite) {
@@ -5050,7 +5050,7 @@ actor class WorldTemplate(owner : Principal) = this {
                         stakedAt = Time.now();
                         dissolvedAt = 0;
                       };
-                      let _ = await transferBoom_(fromPrincipal, stakeInfo.amount - 100000);
+                      let _ = await transferBoom_(fromPrincipal, stakeInfo.amount - 1000000);
                       _boomStakes := Trie.put(_boomStakes, Utils.keyT(_staker), Text.equal, newStakeInfo).0;
                     };
                     case (#err e) {
@@ -5069,7 +5069,7 @@ actor class WorldTemplate(owner : Principal) = this {
                         stakedAt = Time.now();
                         dissolvedAt = 0;
                       };
-                      let _ = await transferBoom_(fromPrincipal, stakeInfo.amount - 100000);
+                      let _ = await transferBoom_(fromPrincipal, stakeInfo.amount - 1000000);
                       _boomStakes := Trie.put(_boomStakes, Utils.keyT(_staker), Text.equal, newStakeInfo).0;
                     };
                     case (#err e) {
@@ -5092,7 +5092,7 @@ actor class WorldTemplate(owner : Principal) = this {
                         stakedAt = Time.now();
                         dissolvedAt = 0;
                       };
-                      let _ = await transferBoom_(fromPrincipal, stakeInfo.amount - 100000);
+                      let _ = await transferBoom_(fromPrincipal, stakeInfo.amount - 1000000);
                       _boomStakes := Trie.put(_boomStakes, Utils.keyT(_staker), Text.equal, newStakeInfo).0;
                     };
                     case (#err e) {
@@ -5111,7 +5111,7 @@ actor class WorldTemplate(owner : Principal) = this {
                         stakedAt = Time.now();
                         dissolvedAt = 0;
                       };
-                      let _ = await transferBoom_(fromPrincipal, stakeInfo.amount - 100000);
+                      let _ = await transferBoom_(fromPrincipal, stakeInfo.amount - 1000000);
                       _boomStakes := Trie.put(_boomStakes, Utils.keyT(_staker), Text.equal, newStakeInfo).0;
                     };
                     case (#err e) {
