@@ -32,12 +32,11 @@ const Members = () => {
                         onChange={(event) => { setLeaderboard(event.target.value); }}
                         className="w-60 p-2 cursor-pointer" name="leaderboard" id="leaderboard">
                         <option value="boom_leaderboard">BOOM DAO</option>
+                        <option value="diggy_leaderboard">DIGGY</option>
                         <option value="paws_airdrop_pts_leaderboard">PAWS ARENA</option>
-                        <option value="elementum_airdrop_pts_leaderboard">ELEMENTUM</option>
+                        {/* <option value="elementum_airdrop_pts_leaderboard">ELEMENTUM</option> */}
                         <option value="plethora_airdrop_pts_leaderboard">PLETHORA</option>
-                        <option value="toyoworld_airdrop_pts_leaderboard">TOYOWORLD</option>
-                        <option value="domiwilliuminati_leaderboard">DOMIWILLIUMINATI</option>
-                        <option value="alphadaddydom_leaderboard">ALPHA DADDY DOM</option>
+                        {/* <option value="toyoworld_airdrop_pts_leaderboard">TOYOWORLD</option> */}
                     </select>
                     </div>
                 </div>

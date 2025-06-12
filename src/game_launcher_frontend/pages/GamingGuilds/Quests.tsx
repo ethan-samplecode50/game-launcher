@@ -78,14 +78,14 @@ const Quests = () => {
     return (
         <>
             <div className="flex w-auto h-fit float-right">
-                <div className="dark:text-black text-white flex dark:bg-white bg-dark rounded-full text-center p-2 justify-around cursor-pointer" onClick={() => handleItemsOnClick(badges[0].name, badges[0].imageUrl, badges[0].description)}>
+                <div className="dark:text-black text-white flex dark:bg-white bg-dark rounded-full text-center px-10 p-2 justify-around cursor-pointer" onClick={() => handleItemsOnClick(badges[0].name, badges[0].imageUrl, badges[0].description)}>
                     <img src={(!loading) ? badges[0].imageUrl : ""} alt="Airdrop Badge" className="w-8 h-8 mt-0.5" />
-                    <p className="text-lg p-1">Airdrop Badge : {(status.emailVerified) ? "Verified" : "Unverified"}</p>
+                    <p className="text-lg p-1"><span className="font-semibold">QUEST PASS</span> : {(status.emailVerified) ? "Verified" : "Unverified"}</p>
                 </div>
-                <div className="dark:text-black text-white flex dark:bg-white bg-dark rounded-full text-center p-2 justify-around ml-3 mr-2 cursor-pointer" onClick={() => handleItemsOnClick(badges[1].name, badges[1].imageUrl, badges[1].description)}>
+                {/* <div className="dark:text-black text-white flex dark:bg-white bg-dark rounded-full text-center p-2 justify-around ml-3 mr-2 cursor-pointer" onClick={() => handleItemsOnClick(badges[1].name, badges[1].imageUrl, badges[1].description)}>
                     <img src={(!loading) ? badges[1].imageUrl : ""} alt="Phone Badge" className="w-8 h-8 mt-0.5" />
                     <p className="text-lg p-1">Phone Badge : {(status.phoneVerified) ? "Verified" : "Unverified"}</p>
-                </div>
+                </div> */}
             </div>
             <Space size="small" />
             <div className="flex gradient-bg-amber w-1/4 rounded-primary">
