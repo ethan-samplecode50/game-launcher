@@ -41,22 +41,23 @@ export const queryKeys = {
   user_profile: "user_profile"
 };
 
-export const useGetTotalGames = () =>
-  useQuery({
-    queryKey: [queryKeys.games_total],
+export const useGetTotalGames = () => {
+  const { session } = useAuthContext();
+  return useQuery({
+    queryKey: [queryKeys.games_total, session],
     queryFn: async () => {
-      const { actor, methods } = await useGameClient();
+      const { actor, methods } = await useGameClient(session?.identity);
       return Number(await actor[methods.get_total_visible_games]());
     },
   });
+}
 
 export const useGetTotalUserGames = () => {
   const { session } = useAuthContext();
-
   return useQuery({
-    queryKey: [queryKeys.games_user_total],
+    queryKey: [queryKeys.games_user_total, session],
     queryFn: async () => {
-      const { actor, methods } = await useGameClient();
+      const { actor, methods } = await useGameClient(session?.identity);
       return Number(
         await actor[methods.get_users_total_games](session?.address),
       );
@@ -64,54 +65,59 @@ export const useGetTotalUserGames = () => {
   });
 };
 
-export const useGetGames = (page: number = 1, type?: String): UseQueryResult<Game[]> =>
-  useQuery({
-    queryKey: [queryKeys.games, page, type],
+export const useGetGames = (page: number = 1, type?: String): UseQueryResult<Game[]> => {
+  const { session } = useAuthContext();
+  return useQuery({
+    queryKey: [queryKeys.games, page, type, session],
     queryFn: async () => {
-      const { actor, methods } = await useGameClient();
+      const { actor, methods } = await useGameClient(session?.identity);
       return await actor[methods.get_all_games](page - 1, type);
     },
   });
+}
 
-export const useGetGame = (canisterId?: string): UseQueryResult<Game> =>
-  useQuery({
-    queryKey: [queryKeys.game, canisterId],
+export const useGetGame = (canisterId?: string): UseQueryResult<Game> => {
+  const { session } = useAuthContext();
+  return useQuery({
+    queryKey: [queryKeys.game, canisterId, session],
     enabled: !!canisterId && canisterId !== "new",
     queryFn: async () => {
-      const { actor, methods } = await useGameClient();
+      const { actor, methods } = await useGameClient(session?.identity);
       const getGame = (await actor[methods.get_game](canisterId)) as Game[];
       return getGame[0];
     },
   });
+}
 
-export const useGetGameCover = (canisterId?: string): UseQueryResult<string> =>
-  useQuery({
-    queryKey: [queryKeys.game_cover, canisterId],
+export const useGetGameCover = (canisterId?: string): UseQueryResult<string> => {
+  const { session } = useAuthContext();
+  return useQuery({
+    queryKey: [queryKeys.game_cover, canisterId, session],
     enabled: !!canisterId,
     queryFn: async () => {
-      const { actor, methods } = await useGameClient();
+      const { actor, methods } = await useGameClient(session?.identity);
       return await actor[methods.get_game_cover](canisterId);
     },
   });
+}
 
 export const useGetUserGames = (page: number = 1): UseQueryResult<Game[]> => {
   const { session } = useAuthContext();
-
   return useQuery({
-    queryKey: [queryKeys.user_games, page],
+    queryKey: [queryKeys.user_games, page, session],
     queryFn: async () => {
-      const { actor, methods } = await useGameClient();
+      const { actor, methods } = await useGameClient(session?.identity);
       return await actor[methods.get_user_games](session?.address, page - 1);
     },
   });
 };
 
-export const useCreateGameData = () =>
-  useMutation({
+export const useCreateGameData = () => {
+  const { session } = useAuthContext();
+  return useMutation({
     mutationFn: async (payload: CreateGameData) => {
       try {
-        const { actor, methods } = await useGameClient();
-
+        const { actor, methods } = await useGameClient(session?.identity);
         const canisterId = (await actor[methods.create_game](
           payload.name,
           payload.description,
@@ -129,15 +135,17 @@ export const useCreateGameData = () =>
       }
     },
   });
+}
 
-export const useCreateGameFiles = () =>
-  useMutation({
+export const useCreateGameFiles = () => {
+  const { session } = useAuthContext();
+  return useMutation({
     mutationFn: async (payload: CreateGameFiles) => {
       try {
         if (payload.platform === "Browser") {
-          await uploadGameFiles(payload.canister_id, payload.files);
+          await uploadGameFiles(payload.canister_id, payload.files, session?.identity);
         } else {
-          await uploadZip(payload);
+          await uploadZip(payload, session?.identity);
         }
 
         return payload.canister_id;
@@ -149,12 +157,14 @@ export const useCreateGameFiles = () =>
       }
     },
   });
+}
 
-export const useUpdateGameData = () =>
-  useMutation({
+export const useUpdateGameData = () => {
+  const { session } = useAuthContext();
+  return useMutation({
     mutationFn: async (payload: UpdateGameData) => {
       try {
-        const { actor, methods } = await useGameClient();
+        const { actor, methods } = await useGameClient(session?.identity);
 
         await actor[methods.update_game_data](
           payload.canister_id,
@@ -172,15 +182,17 @@ export const useUpdateGameData = () =>
       }
     },
   });
+}
 
 export const useUpdateGameVisibility = (
   canister_id?: string
 ) => {
   const queryClient = useQueryClient();
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async (payload: UpdateGameVisibility) => {
       try {
-        const { actor, methods } = await useGameClient();
+        const { actor, methods } = await useGameClient(session?.identity);
 
         await actor[methods.update_game_visibility](
           canister_id,
@@ -207,7 +219,7 @@ export const useUpdateGameVisibility = (
 
 export const useAddController = () => {
   const { t } = useTranslation();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       principal,
@@ -217,7 +229,7 @@ export const useAddController = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useGameClient();
+        const { actor, methods } = await useGameClient(session?.identity);
         return await actor[methods.add_controller](canisterId, principal);
       } catch (error) {
         if (error instanceof Error) {
@@ -237,7 +249,7 @@ export const useAddController = () => {
 
 export const useRemoveController = () => {
   const { t } = useTranslation();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async ({
       principal,
@@ -247,7 +259,7 @@ export const useRemoveController = () => {
       canisterId?: string;
     }) => {
       try {
-        const { actor, methods } = await useGameClient();
+        const { actor, methods } = await useGameClient(session?.identity);
 
         return await actor[methods.remove_controller](canisterId, principal);
       } catch (error) {
@@ -266,17 +278,16 @@ export const useRemoveController = () => {
   });
 };
 
-export const useUpdateGameCover = () =>
-  useMutation({
+export const useUpdateGameCover = () => {
+  const { session } = useAuthContext();
+  return useMutation({
     mutationFn: async (payload: UpdateGameCover) => {
       try {
-        const { actor, methods } = await useGameClient();
-
+        const { actor, methods } = await useGameClient(session?.identity);
         await actor[methods.update_game_cover](
           payload.canister_id,
           payload.cover,
         );
-
         return payload.canister_id;
       } catch (error) {
         if (error instanceof Error) {
@@ -286,6 +297,7 @@ export const useUpdateGameCover = () =>
       }
     },
   });
+}
 
 export const useGetGameCycleBalance = (
   canisterId?: string,
@@ -360,7 +372,7 @@ export const useUpdateGameSubmit = () => {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const navigate = useNavigate();
-
+  const { session } = useAuthContext();
   return useMutation({
     mutationFn: async (payload: UpdateGameSubmit) => {
       const { canister_id, cover, description, files, name, platform } =
@@ -388,6 +400,7 @@ export const useUpdateGameSubmit = () => {
       }
 
       if (files.length) {
+        console.log(session?.address);
         await payload.mutateFiles(
           { canister_id, description, name, platform, files, visibility },
           {
@@ -407,7 +420,6 @@ export const useUpdateGameSubmit = () => {
     onSettled: (canister_id) => {
       queryClient.refetchQueries({ queryKey: [queryKeys.games] });
       queryClient.refetchQueries({ queryKey: [queryKeys.user_games] });
-      queryClient.invalidateQueries([queryKeys.game, canister_id]);
     },
   });
 };

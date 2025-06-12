@@ -34,7 +34,7 @@ const Visibility = () => {
     });
     const visibility = watch("visibility");
 
-    const { mutate, isLoading } = useUpdateGameVisibility((canisterId != undefined)? canisterId : "");
+    const { mutate, isPending } = useUpdateGameVisibility((canisterId != undefined)? canisterId : "");
 
     const onSubmit = (values: Data) => {
         mutate(
@@ -58,7 +58,7 @@ const Visibility = () => {
                 </div>
 
                 <Button
-                    size="big" isLoading={isLoading}
+                    size="big" isLoading={isPending}
                 >
                     {t("upload_games.Game.tab_2.button")}
                 </Button>

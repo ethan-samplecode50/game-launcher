@@ -43,9 +43,9 @@ const ManageController = () => {
     resolver: zodResolver(scheme),
   });
 
-  const { mutate: addController, isLoading: isLoadingAddController } =
+  const { mutate: addController, isPending: isLoadingAddController } =
     useAddController();
-  const { mutate: removeController, isLoading: isLoadingRemoveController } =
+  const { mutate: removeController, isPending: isLoadingRemoveController } =
     useRemoveController();
 
   const onAddController = (values: Data) =>

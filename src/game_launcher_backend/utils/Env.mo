@@ -31,6 +31,7 @@ import Trie2D "mo:base/Trie";
 
 module {
     public let IcpLedgerCanisterId = "ryjl3-tyaaa-aaaaa-aaaba-cai"; //ICP Ledger canister_id
+    public let BoomLedgerCanisterId = "vtrom-gqaaa-aaaaq-aabia-cai"; //BOOM Ledger canister_id
     public let IC_Management = "aaaaa-aa"; //IC Management canister_id
     public let ICRC1_Ledger = "mxzaz-hqaaa-aaaar-qaada-cai"; //ckBTC as ICRC-1 Token
 
@@ -43,13 +44,17 @@ module {
     public let NftDeployerCanisterId = "j474s-uqaaa-aaaap-abf6q-cai";
 
     //Prod
-    // public let WorldHubCanisterId = "j362g-ziaaa-aaaap-abf6a-cai";
-    // public let WorldDeployerCanisterId = "js5r2-paaaa-aaaap-abf7q-cai";
-    // public let GamingGuildsCanisterId = "erej6-riaaa-aaaap-ab4ma-cai";
+    public let WorldHubCanisterId = "j362g-ziaaa-aaaap-abf6a-cai";
+    public let WorldDeployerCanisterId = "js5r2-paaaa-aaaap-abf7q-cai";
+    public let GamingGuildsCanisterId = "erej6-riaaa-aaaap-ab4ma-cai";
+    public let AnalyticsCanisterId = "imqio-gaaaa-aaaal-adlxa-cai";
+    public let GamingGuildWorldNodeCanisterId = "ewfpk-4qaaa-aaaap-ab4mq-cai";
 
     //Stag
-    public let WorldHubCanisterId = "c5moj-piaaa-aaaal-qdhoq-cai";
-    public let WorldDeployerCanisterId = "na2jz-uqaaa-aaaal-qbtfq-cai";
-    public let GamingGuildsCanisterId = "6ehny-oaaaa-aaaal-qclyq-cai";
+    // public let WorldHubCanisterId = "c5moj-piaaa-aaaal-qdhoq-cai";
+    // public let WorldDeployerCanisterId = "na2jz-uqaaa-aaaal-qbtfq-cai";
+    // public let GamingGuildsCanisterId = "6ehny-oaaaa-aaaal-qclyq-cai";
+    // public let AnalyticsCanisterId = "imqio-gaaaa-aaaal-adlxa-cai";
+    // public let GamingGuildWorldNodeCanisterId = "hiu7q-siaaa-aaaal-qdhqq-cai";
 
 };

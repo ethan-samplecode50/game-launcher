@@ -4,5 +4,13 @@
     "title_speed": 20,
     "title_deletion_speed": 40,
     "title_sequence": []
+  },
+  "guild_card": {
+    "setup_detail": "",
+    "setup_warning": ""
+  },
+  "blocked_country_info": {
+    "codes": [],
+    "geo_blocking_info": ""
   }
 }

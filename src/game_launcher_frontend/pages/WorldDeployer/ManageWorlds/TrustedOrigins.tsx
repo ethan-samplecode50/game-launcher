@@ -43,8 +43,8 @@ const TrustedOrigins = () => {
     resolver: zodResolver(scheme),
   });
 
-  const { mutate: addUrl, isLoading: isLoadingAddUrl } = useAddTrustedOrigin();
-  const { mutate: removeUrl, isLoading: isLoadingRemoveUrl } =
+  const { mutate: addUrl, isPending: isLoadingAddUrl } = useAddTrustedOrigin();
+  const { mutate: removeUrl, isPending: isLoadingRemoveUrl } =
     useRemoveTrustedOrigin();
 
   const onAddUrl = (values: Data) =>

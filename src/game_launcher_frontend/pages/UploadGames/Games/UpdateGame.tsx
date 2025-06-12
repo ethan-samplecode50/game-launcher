@@ -81,27 +81,27 @@ const UpdateGame = () => {
 
   const {
     mutateAsync: mutateData,
-    isLoading: isDataLoading,
+    isPending: isDataLoading,
     isError: isDataError,
     isSuccess: isDataSuccess,
     error: dataError,
   } = useUpdateGameData();
   const {
     mutateAsync: mutateCover,
-    isLoading: isCoverLoading,
+    isPending: isCoverLoading,
     isError: isCoverError,
     isSuccess: isCoverSuccess,
     error: coverError,
   } = useUpdateGameCover();
   const {
     mutateAsync: mutateFiles,
-    isLoading: isFilesLoading,
+    isPending: isFilesLoading,
     isError: isFilesError,
     isSuccess: isFilesSuccess,
     error: filesError,
   } = useCreateGameFiles();
 
-  const { mutate: onSubmitGame, isLoading: isSubmitLoading } =
+  const { mutate: onSubmitGame, isPending: isSubmitLoading } =
     useUpdateGameSubmit();
 
   const onUpload = async (values: Form) => {

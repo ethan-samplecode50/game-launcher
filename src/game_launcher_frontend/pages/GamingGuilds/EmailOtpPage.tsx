@@ -34,7 +34,7 @@ const EmailOtpPage = () => {
         resolver: zodResolver(scheme),
     });
 
-    const { data: result, mutate: verifyEmail, isLoading: isLoadingVerifyEmail } = useVerifyEmail();
+    const { data: result, mutate: verifyEmail, isPending: isLoadingVerifyEmail } = useVerifyEmail();
 
     const onVerifyEmail = (values: Data) => {
         verifyEmail(

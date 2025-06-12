@@ -191,7 +191,7 @@ export const idlFactory = ({ IDL }) => {
     'targetAction' : IDL.Opt(SubAction),
     'worldAction' : IDL.Opt(SubAction),
   });
-  const Result_4 = IDL.Variant({ 'ok' : IDL.Text, 'err' : IDL.Text });
+  const Result_2 = IDL.Variant({ 'ok' : IDL.Text, 'err' : IDL.Text });
   const configId = IDL.Text;
   const Field = IDL.Record({ 'fieldName' : IDL.Text, 'fieldValue' : IDL.Text });
   const StableConfig = IDL.Record({
@@ -208,8 +208,8 @@ export const idlFactory = ({ IDL }) => {
     'aid' : IDL.Text,
     'uid' : IDL.Text,
   });
-  const Result_2 = IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Null });
-  const Result_9 = IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text });
+  const Result_3 = IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Null });
+  const Result_10 = IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text });
   const ActionOutcomeHistory = IDL.Record({
     'wid' : worldId,
     'appliedAt' : IDL.Nat,
@@ -220,7 +220,7 @@ export const idlFactory = ({ IDL }) => {
       'mintNft' : MintNft,
     }),
   });
-  const Result_8 = IDL.Variant({
+  const Result_9 = IDL.Variant({
     'ok' : IDL.Vec(ActionOutcomeHistory),
     'err' : IDL.Text,
   });
@@ -239,13 +239,13 @@ export const idlFactory = ({ IDL }) => {
     'actionHistoryStatus' : IDL.Vec(ConstraintStatus),
     'isValid' : IDL.Bool,
   });
-  const Result_7 = IDL.Variant({ 'ok' : ActionStatusReturn, 'err' : IDL.Text });
+  const Result_8 = IDL.Variant({ 'ok' : ActionStatusReturn, 'err' : IDL.Text });
   const ActionState = IDL.Record({
     'actionCount' : IDL.Nat,
     'intervalStartTs' : IDL.Nat,
     'actionId' : IDL.Text,
   });
-  const Result_6 = IDL.Variant({
+  const Result_7 = IDL.Variant({
     'ok' : IDL.Vec(ActionState),
     'err' : IDL.Text,
   });
@@ -259,6 +259,22 @@ export const idlFactory = ({ IDL }) => {
     'err' : IDL.Text,
   });
   const EntityPermission = IDL.Record({ 'eid' : entityId, 'wid' : worldId });
+  const ICRCStakeKind = IDL.Variant({ 'pro' : IDL.Null, 'elite' : IDL.Null });
+  const ICRCStake = IDL.Record({
+    'staker' : IDL.Text,
+    'dissolvedAt' : IDL.Int,
+    'stakedAt' : IDL.Int,
+    'kind' : ICRCStakeKind,
+    'tokenCanisterId' : IDL.Text,
+    'amount' : IDL.Nat,
+  });
+  const Result_6 = IDL.Variant({ 'ok' : ICRCStake, 'err' : IDL.Text });
+  const EXTStake = IDL.Record({
+    'staker' : IDL.Text,
+    'dissolvedAt' : IDL.Int,
+    'stakedAt' : IDL.Int,
+    'tokenIndex' : IDL.Nat32,
+  });
   const GlobalPermission = IDL.Record({ 'wid' : worldId });
   const ActionArg = IDL.Record({
     'fields' : IDL.Vec(Field),
@@ -272,7 +288,7 @@ export const idlFactory = ({ IDL }) => {
     'worldPrincipalId' : IDL.Text,
     'callerOutcomes' : IDL.Vec(ActionOutcomeOption),
   });
-  const Result_3 = IDL.Variant({ 'ok' : ActionReturn, 'err' : IDL.Text });
+  const Result_4 = IDL.Variant({ 'ok' : ActionReturn, 'err' : IDL.Text });
   const BlockIndex__1 = IDL.Nat64;
   const Tokens__1 = IDL.Record({ 'e8s' : IDL.Nat64 });
   const TransferError__1 = IDL.Variant({
@@ -321,13 +337,44 @@ export const idlFactory = ({ IDL }) => {
         [],
         [],
       ),
-    'createAction' : IDL.Func([Action], [Result_4], []),
-    'createConfig' : IDL.Func([StableConfig], [Result_4], []),
-    'createEntity' : IDL.Func([EntitySchema], [Result_4], []),
+    'createAction' : IDL.Func([Action], [Result_2], []),
+    'createConfig' : IDL.Func([StableConfig], [Result_2], []),
+    'createEntity' : IDL.Func([EntitySchema], [Result_2], []),
+    'createEntityForAllUsers' : IDL.Func(
+        [IDL.Record({ 'eid' : entityId, 'fields' : IDL.Vec(Field) })],
+        [Result_2],
+        [],
+      ),
+    'createTestQuestActions' : IDL.Func(
+        [
+          IDL.Record({
+            'actionId_1' : IDL.Text,
+            'actionId_2' : IDL.Text,
+            'game_world_canister_id' : IDL.Text,
+          }),
+        ],
+        [Result_2],
+        [],
+      ),
+    'createTestQuestConfigs' : IDL.Func(
+        [
+          IDL.Vec(
+            IDL.Record({
+              'cid' : IDL.Text,
+              'image_url' : IDL.Text,
+              'name' : IDL.Text,
+              'description' : IDL.Text,
+              'quest_url' : IDL.Text,
+            })
+          ),
+        ],
+        [Result_2],
+        [],
+      ),
     'cycleBalance' : IDL.Func([], [IDL.Nat], ['query']),
     'deleteAction' : IDL.Func(
         [IDL.Record({ 'aid' : IDL.Text })],
-        [Result_4],
+        [Result_2],
         [],
       ),
     'deleteActionHistoryForUser' : IDL.Func(
@@ -338,29 +385,38 @@ export const idlFactory = ({ IDL }) => {
     'deleteActionLockState' : IDL.Func([ActionLockStateArgs], [], []),
     'deleteActionStateForAllUsers' : IDL.Func(
         [IDL.Record({ 'aid' : IDL.Text })],
-        [Result_2],
+        [Result_3],
         [],
       ),
     'deleteActionStateForUser' : IDL.Func(
         [IDL.Record({ 'aid' : IDL.Text, 'uid' : IDL.Text })],
-        [Result_9],
+        [Result_10],
         [],
       ),
     'deleteAllActionLockStates' : IDL.Func([], [], []),
-    'deleteAllActions' : IDL.Func([], [Result_2], []),
-    'deleteAllConfigs' : IDL.Func([], [Result_2], []),
+    'deleteAllActions' : IDL.Func([], [Result_3], []),
+    'deleteAllConfigs' : IDL.Func([], [Result_3], []),
     'deleteCache' : IDL.Func([], [], ['oneway']),
     'deleteConfig' : IDL.Func(
         [IDL.Record({ 'cid' : IDL.Text })],
-        [Result_4],
+        [Result_2],
         [],
       ),
     'deleteEntity' : IDL.Func(
         [IDL.Record({ 'eid' : IDL.Text, 'uid' : IDL.Text })],
-        [Result_4],
+        [Result_2],
+        [],
+      ),
+    'deleteTestQuestActionStateForUser' : IDL.Func(
+        [IDL.Record({ 'aid' : IDL.Text })],
+        [Result_10],
         [],
       ),
     'deleteUser' : IDL.Func([IDL.Record({ 'uid' : userId })], [], []),
+    'disburseBOOMStake' : IDL.Func([], [Result_2], []),
+    'disburseExtNft' : IDL.Func([IDL.Text, IDL.Nat32], [Result_2], []),
+    'dissolveBoomStake' : IDL.Func([], [Result_2], []),
+    'dissolveExtNft' : IDL.Func([IDL.Text, IDL.Nat32], [Result_2], []),
     'editAction' : IDL.Func([IDL.Record({ 'aid' : IDL.Text })], [Action], []),
     'editConfig' : IDL.Func(
         [IDL.Record({ 'cid' : IDL.Text })],
@@ -376,12 +432,12 @@ export const idlFactory = ({ IDL }) => {
     'exportConfigs' : IDL.Func([], [IDL.Vec(StableConfig)], []),
     'getActionHistory' : IDL.Func(
         [IDL.Record({ 'uid' : userId })],
-        [Result_8],
+        [Result_9],
         [],
       ),
     'getActionHistoryComposite' : IDL.Func(
         [IDL.Record({ 'uid' : userId })],
-        [Result_8],
+        [Result_9],
         ['composite_query'],
       ),
     'getActionLockState' : IDL.Func(
@@ -391,19 +447,19 @@ export const idlFactory = ({ IDL }) => {
       ),
     'getActionStatusComposite' : IDL.Func(
         [IDL.Record({ 'aid' : actionId, 'uid' : IDL.Text })],
-        [Result_7],
+        [Result_8],
         ['composite_query'],
       ),
     'getAllActions' : IDL.Func([], [IDL.Vec(Action)], ['query']),
     'getAllConfigs' : IDL.Func([], [IDL.Vec(StableConfig)], ['query']),
     'getAllUserActionStates' : IDL.Func(
         [IDL.Record({ 'uid' : IDL.Text })],
-        [Result_6],
+        [Result_7],
         [],
       ),
     'getAllUserActionStatesComposite' : IDL.Func(
         [IDL.Record({ 'uid' : IDL.Text })],
-        [Result_6],
+        [Result_7],
         ['composite_query'],
       ),
     'getAllUserEntities' : IDL.Func(
@@ -416,6 +472,7 @@ export const idlFactory = ({ IDL }) => {
         [Result_5],
         ['composite_query'],
       ),
+    'getCurrentDauCount' : IDL.Func([], [IDL.Nat], ['query']),
     'getEntityPermissionsOfWorld' : IDL.Func(
         [],
         [
@@ -428,39 +485,73 @@ export const idlFactory = ({ IDL }) => {
     'getGlobalPermissionsOfWorld' : IDL.Func([], [IDL.Vec(worldId)], []),
     'getOwner' : IDL.Func([], [IDL.Text], ['query']),
     'getProcessActionCount' : IDL.Func([], [IDL.Nat], ['query']),
+    'getTokenIndex' : IDL.Func([IDL.Text], [IDL.Nat32], ['query']),
+    'getUserBoomStakeInfo' : IDL.Func([IDL.Text], [Result_6], ['query']),
+    'getUserBoomStakeTier' : IDL.Func([IDL.Text], [Result_2], ['query']),
     'getUserEntitiesFromWorldNodeComposite' : IDL.Func(
         [IDL.Record({ 'uid' : IDL.Text, 'page' : IDL.Opt(IDL.Nat) })],
         [Result_5],
         ['composite_query'],
+      ),
+    'getUserEntitiesFromWorldNodeFilteredSortingComposite' : IDL.Func(
+        [
+          IDL.Record({
+            'uid' : IDL.Text,
+            'order' : IDL.Variant({
+              'Descending' : IDL.Null,
+              'Ascending' : IDL.Null,
+            }),
+            'page' : IDL.Opt(IDL.Nat),
+            'fieldName' : IDL.Text,
+          }),
+        ],
+        [Result_5],
+        ['composite_query'],
+      ),
+    'getUserExtStakes' : IDL.Func(
+        [IDL.Text],
+        [IDL.Vec(IDL.Tuple(IDL.Text, IDL.Text))],
+        ['query'],
+      ),
+    'getUserExtStakesInfo' : IDL.Func(
+        [IDL.Text],
+        [IDL.Vec(IDL.Tuple(IDL.Text, EXTStake))],
+        ['query'],
+      ),
+    'getUserSpecificExtStakes' : IDL.Func(
+        [IDL.Record({ 'uid' : IDL.Text, 'collectionCanisterId' : IDL.Text })],
+        [IDL.Vec(IDL.Text)],
+        ['query'],
       ),
     'get_trusted_origins' : IDL.Func([], [IDL.Vec(IDL.Text)], []),
     'grantEntityPermission' : IDL.Func([EntityPermission], [], []),
     'grantGlobalPermission' : IDL.Func([GlobalPermission], [], []),
     'importAllActionsOfWorld' : IDL.Func(
         [IDL.Record({ 'ofWorldId' : IDL.Text })],
-        [Result_4],
+        [Result_2],
         [],
       ),
     'importAllConfigsOfWorld' : IDL.Func(
         [IDL.Record({ 'ofWorldId' : IDL.Text })],
-        [Result_4],
+        [Result_2],
         [],
       ),
     'importAllPermissionsOfWorld' : IDL.Func(
         [IDL.Record({ 'ofWorldId' : IDL.Text })],
-        [Result_4],
+        [Result_2],
         [],
       ),
     'importAllUsersDataOfWorld' : IDL.Func(
         [IDL.Record({ 'ofWorldId' : IDL.Text })],
-        [Result_4],
+        [Result_2],
         [],
       ),
     'logsClear' : IDL.Func([], [], []),
     'logsGet' : IDL.Func([], [IDL.Vec(IDL.Text)], ['query']),
     'logsGetCount' : IDL.Func([], [IDL.Nat], ['query']),
-    'processAction' : IDL.Func([ActionArg], [Result_3], []),
-    'processActionAwait' : IDL.Func([ActionArg], [Result_3], []),
+    'processAction' : IDL.Func([ActionArg], [Result_4], []),
+    'processActionAwait' : IDL.Func([ActionArg], [Result_4], []),
+    'processActionForAllUsers' : IDL.Func([ActionArg], [], []),
     'removeAdmin' : IDL.Func([IDL.Record({ 'principal' : IDL.Text })], [], []),
     'removeAllUserNodeRef' : IDL.Func([], [], []),
     'removeEntityPermission' : IDL.Func([EntityPermission], [], []),
@@ -470,7 +561,19 @@ export const idlFactory = ({ IDL }) => {
         [],
         [],
       ),
-    'resetActionsAndConfigsToHardcodedTemplate' : IDL.Func([], [Result_2], []),
+    'resetActionsAndConfigsToHardcodedTemplate' : IDL.Func([], [Result_3], []),
+    'setDevWorldCanisterId' : IDL.Func([IDL.Text], [], []),
+    'stakeBoomTokens' : IDL.Func(
+        [IDL.Nat, IDL.Text, IDL.Text, IDL.Nat, ICRCStakeKind],
+        [Result_2],
+        [],
+      ),
+    'stakeExtNft' : IDL.Func(
+        [IDL.Nat32, IDL.Text, IDL.Text, IDL.Text],
+        [Result_2],
+        [],
+      ),
+    'storeDauCount' : IDL.Func([], [IDL.Nat], []),
     'validateConstraints' : IDL.Func(
         [IDL.Text, actionId, IDL.Opt(ActionConstraint)],
         [IDL.Record({ 'aid' : IDL.Text, 'status' : IDL.Bool })],

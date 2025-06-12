@@ -32,7 +32,7 @@ const EmailPage = () => {
         resolver: zodResolver(scheme),
     });
 
-    const { data: result = "", mutate: submitEmail, isLoading: isLoadingSubmitEmail } = useSubmitEmail();
+    const { data: result = "", mutate: submitEmail, isPending: isLoadingSubmitEmail } = useSubmitEmail();
 
     const onSubmitEmail = (values: Data) => {
         submitEmail(

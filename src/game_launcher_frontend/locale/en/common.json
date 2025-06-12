@@ -24,7 +24,8 @@
     "manage_NFTs": "DEPLOY NFTS",
     "token_deployer": "DEPLOY TOKENS",
     "world_deployer": "DEPLOY WORLDS",
-    "gaming_guilds": "GAMING GUILD"
+    "gaming_guilds": "GAMING GUILD",
+    "launchpad": "LAUNCHPAD"
   },
   "verification": {
     "button": "Send Verification Email",
@@ -494,6 +495,11 @@
   ],
   "gaming_guilds": {
     "banner_image": "/guilds-banner.png",
+    "quest_kinds": {
+      "gaming_error": "No Gaming Quests added yet ...",
+      "feature_error": "No Featured Quests added yet ...",
+      "social_error": "No Social Quests added yet ..."
+    },
     "items": {
       "item_1": {
         "title": "QUESTS",
@@ -510,10 +516,14 @@
       }
     },
     "Quests": {
-      "loading": "HODL On, We are loading Quests for you ...",
+      "feature_loading": "HODL On, We are loading Featured Quests for you ...",
+      "gaming_loading": "HODL On, We are loading Gaming Quests for you ...",
+      "social_loading": "HODL On, We are loading Social Quests for you ...",
       "complete_button": "CLAIM",
+      "burn_button": "BURN",
       "incomplete_button": "GO",
       "claimed_button": "DONE",
+      "twitter_quest_button": "VERIFY TWEET",
       "claim_reward_error": "Error in claiming reward, contact dev team in discord"
     }
   },
@@ -525,16 +535,24 @@
       "token_transfer_button_placeholder": "Withdraw",
       "token_receiver_button_placeholder": "Deposit",
       "no_tokens": "No tokens listed in Game Launcher yet.",
+      "token_staking_button_placeholder": "Stake",
+      "token_dissolve_button_placeholder": "Dissolve",
       "transfer": {
         "heading": "Withdraw Token",
         "success": "ICRC Withdrawal successfull.",
         "error": "Some error occured. Contact dev team for support."
+      },
+      "staking": {
+        "heading": "Stake BOOM Token",
+        "success": "BOOM tokens staked successfully",
+        "error": "",
+        "delay_info_button": "When you want to unstake your BOOM, the Dissolve Delay is the amount of time you will have to wait for your tokens to become liquid after starting the dissolve process."
       }
     },
     "tab_2": {
       "title": "NFTs",
       "nfts_loading": "Loading Your NFTs",
-      "no_nfts": "You dont hold any NFTs from our supported NFT collections.",
+      "no_nfts": "You dont hold any NFTs from this supported NFT collection.",
       "transfer_success": "NFT transferred successfully.",
       "transfer_error": "Some error occured. Contact dev team."
     }
@@ -562,5 +580,11 @@
         "success": "Username updated successfully"
       }
     }
+  },
+  "launchpad": {
+    "home": {
+      "loading": "HODL On, We are loading Launches for you ...",
+      "no_launches": "Oops, looks like there are no Launches currently"
+    } 
   }
 }

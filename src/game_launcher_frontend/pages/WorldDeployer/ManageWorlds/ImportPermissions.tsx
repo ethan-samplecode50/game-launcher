@@ -32,7 +32,7 @@ const ImportPermissions = () => {
     resolver: zodResolver(scheme),
   });
 
-  const { mutate: addOfCanisterId, isLoading: isLoadingOfCanisterId } = useImportPermissionsData();
+  const { mutate: addOfCanisterId, isPending: isLoadingOfCanisterId } = useImportPermissionsData();
 
   const onImportPermissions = (values: Data) =>
     addOfCanisterId(

@@ -12,12 +12,16 @@ import {
 import { gamingGuildsCanisterId, useBoomLedgerClient, useExtClient, useGamingGuildsClient, useGamingGuildsWorldNodeClient, useGuildsVerifierClient, useWorldClient, useWorldHubClient } from "@/hooks";
 import { navPaths, serverErrorMsg } from "@/shared";
 import { useAuthContext } from "@/context/authContext";
-import { GuildConfig, GuildCard, StableEntity, Field, Action, Member, MembersInfo, ActionReturn, VerifiedStatus, UserProfile, UpdateEntity, TransferIcrc, MintNft, SetNumber, IncrementNumber, DecrementNumber, NftTransfer, ActionState, UpdateAction, ActionOutcomeHistory, ActionStatusReturn, configId, StableConfig, ConfigData, QuestGamersInfo, Result_5, Result_6, Result_7 } from "@/types";
+import { GuildConfig, GuildCard, StableEntity, Field, Action, Member, MembersInfo, ActionReturn, VerifiedStatus, UserProfile, UpdateEntity, TransferIcrc, MintNft, SetNumber, IncrementNumber, DecrementNumber, NftTransfer, ActionState, UpdateAction, ActionOutcomeHistory, ActionStatusReturn, configId, StableConfig, ConfigData, QuestGamersInfo, Result_5, Result_6, Result_7, UserCompleteDetail } from "@/types";
 import DialogProvider from "@/components/DialogProvider";
 import Button from "@/components/ui/Button";
 import { AccountIdentifier } from "@dfinity/ledger-icp";
+import axios from 'axios';
+import ENV from "../../../env.json"
+
 
 export const queryKeys = {
+    user_complete_detail: "user_complete_detail",
     all_guild_members_info: "all_guild_members_info",
     boom_token_balance: "boom_token_balance",
     all_quests_info: "all_quests_info",
@@ -84,6 +88,7 @@ export const useGetBoomBalance = (): UseQueryResult<string> => {
 
 export const useSubmitEmail = () => {
     const { t } = useTranslation();
+    const { session } = useAuthContext();
     return useMutation({
         mutationFn: async ({
             email,
@@ -91,7 +96,7 @@ export const useSubmitEmail = () => {
             email: string;
         }) => {
             try {
-                const { actor, methods } = await useGuildsVerifierClient();
+                const { actor, methods } = await useGuildsVerifierClient(session?.identity);
                 let result = await actor[methods.sendVerificationEmail](email) as {
                     ok: string | undefined;
                     err: string;
@@ -121,6 +126,7 @@ export const useSubmitEmail = () => {
 
 export const useSubmitPhone = () => {
     const { t } = useTranslation();
+    const { session } = useAuthContext();
     return useMutation({
         mutationFn: async ({
             phone,
@@ -135,7 +141,7 @@ export const useSubmitPhone = () => {
                         throw ("");
                     }
                 };
-                const { actor, methods } = await useGuildsVerifierClient();
+                const { actor, methods } = await useGuildsVerifierClient(session?.identity);
                 let result = await actor[methods.sendVerificationSMS](phone) as {
                     ok: string | undefined;
                     err: string;
@@ -166,6 +172,7 @@ export const useSubmitPhone = () => {
 export const useVerifyEmail = () => {
     const queryClient = useQueryClient();
     const { t } = useTranslation();
+    const { session } = useAuthContext();
     return useMutation({
         mutationFn: async ({
             email,
@@ -175,7 +182,7 @@ export const useVerifyEmail = () => {
             otp: string;
         }) => {
             try {
-                const { actor, methods } = await useGuildsVerifierClient();
+                const { actor, methods } = await useGuildsVerifierClient(session?.identity);
                 let result = await actor[methods.verifyOTP]({ email: email, otp: otp }) as {
                     ok: string | undefined;
                     err: string | undefined;
@@ -208,6 +215,7 @@ export const useVerifyEmail = () => {
 export const useVerifyPhone = () => {
     const queryClient = useQueryClient();
     const { t } = useTranslation();
+    const { session } = useAuthContext();
     return useMutation({
         mutationFn: async ({
             phone,
@@ -217,7 +225,7 @@ export const useVerifyPhone = () => {
             otp: string;
         }) => {
             try {
-                const { actor, methods } = await useGuildsVerifierClient();
+                const { actor, methods } = await useGuildsVerifierClient(session?.identity);
                 let result = await actor[methods.verifySmsOTP]({ phone: phone, otp: otp }) as {
                     ok: string | undefined;
                     err: string | undefined;
@@ -255,7 +263,7 @@ const getFieldsOfConfig = (configs: GuildConfig[], config: string) => {
         gameUrl: "",
         description: ""
     };
-    for (let i = 0; i < configs.length; i += 1) {
+    for (let i = 0; i < (configs.length) ? configs.length : 0; i += 1) {
         if (configs[i].cid == config) {
             for (let j = 0; j < configs[i].fields.length; j += 1) {
                 if (configs[i].fields[j].fieldName == "name") {
@@ -276,6 +284,19 @@ const getFieldsOfConfig = (configs: GuildConfig[], config: string) => {
     return res;
 };
 
+export const getTypeFieldOfConfig = (configs: GuildConfig[], config: string) => {
+    for (let i = 0; i < (configs.length) ? configs.length : 0; i += 1) {
+        if (configs[i].cid == config) {
+            for (let j = 0; j < configs[i].fields.length; j += 1) {
+                if (configs[i].fields[j].fieldName == "type") {
+                    return configs[i].fields[j].fieldValue;
+                };
+            };
+        };
+    };
+    return "Gaming";
+};
+
 const getAllFieldsOfConfig = (configs: GuildConfig[], config: string) => {
     for (let i = 0; i < configs.length; i += 1) {
         if (configs[i].cid == config) {
@@ -288,9 +309,9 @@ const getAllFieldsOfConfig = (configs: GuildConfig[], config: string) => {
 export const getConfigsData = (configIds: configId[]): UseQueryResult<ConfigData[]> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [],
+        queryKey: [session],
         queryFn: async () => {
-            const { actor, methods } = await useGamingGuildsClient();
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
             let response: ConfigData[] = [];
             let configs = await actor[methods.getAllConfigs]() as StableConfig[];
             for (let id = 0; id < configIds.length; id += 1) {
@@ -325,24 +346,25 @@ const getUserInfo = (fields: Field[], rewardType: string) => {
 export const useGetAllMembersInfo = (page: number = 1, leaderboardOf: string): UseQueryResult<MembersInfo> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.all_guild_members_info, page, leaderboardOf],
+        queryKey: [queryKeys.all_guild_members_info, page, leaderboardOf, session],
         queryFn: async () => {
             let sortingType = leaderboardOf;
-            if(leaderboardOf == "boom_leaderboard") {
+            if (leaderboardOf == "boom_leaderboard") {
                 sortingType = "xp_leaderboard";
             }
             let response: MembersInfo = {
                 totalMembers: "",
                 members: [],
             };
-            const { actor, methods } = await useGamingGuildsWorldNodeClient();
-            const worldHub = await useWorldHubClient();
+            const { actor, methods } = await useGamingGuildsWorldNodeClient(session?.identity);
+            const worldHub = await useWorldHubClient(session?.identity);
             // fetching totalMembers
             let totalMembersEntity: { ok: StableEntity[] } = { ok: [] };
             let entities: { ok: StableEntity[] } = { ok: [] };
             // Here 1 call will get added for Cases when leaderboards of different worlds will be fetched as well, currently we have only BOOM leaderboard
+            console.log(sortingType);
             await Promise.all(
-                [actor[methods.getSpecificUserEntities](gamingGuildsCanisterId, gamingGuildsCanisterId, ["total_members"]) as Promise<{ ok: StableEntity[]; }>, actor[methods.getUserEntitiesFromWorldNodeFilteredSortingComposite](gamingGuildsCanisterId, gamingGuildsCanisterId, sortingType, { 'Descending' : null },  [BigInt(page - 1)]) as Promise<{ ok: StableEntity[] }>]
+                [actor[methods.getSpecificUserEntities](gamingGuildsCanisterId, gamingGuildsCanisterId, ["total_members"]) as Promise<{ ok: StableEntity[]; }>, actor[methods.getUserEntitiesFromWorldNodeFilteredSortingComposite](gamingGuildsCanisterId, gamingGuildsCanisterId, sortingType, { 'Descending': null }, [BigInt(page - 1)]) as Promise<{ ok: StableEntity[] }>]
             ).then((results => {
                 totalMembersEntity = results[0];
                 entities = results[1];
@@ -379,7 +401,7 @@ export const useGetAllMembersInfo = (page: number = 1, leaderboardOf: string): U
                         current_member.uid = entities.ok[i].eid;
                         let reg_time: number = Number(memberInfo.joinDate) / (1000000);
                         let date = new Date(reg_time);
-                        current_member.joinDate = months[(date.getMonth())] + ' ' + date.getFullYear();
+                        current_member.joinDate = months[(date.getMonth())] + ' ' + "2023";
                         current_member.guilds = (memberInfo.guilds).split(".")[0];
                         current_member.reward = (memberInfo.reward).split(".")[0];
                         members_info.push(current_member);
@@ -416,7 +438,6 @@ export const useGetAllMembersInfo = (page: number = 1, leaderboardOf: string): U
             if (isAnonPresent) {
                 response.totalMembers = (Number(response.totalMembers) - 1).toString();
             }
-            console.log(response);
             return response;
         },
     });
@@ -471,7 +492,7 @@ const getActionState = (actionStates: ActionState[], actionId: string) => {
 export const useGetUserProfileDetail = (): UseQueryResult<UserProfile> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.profile],
+        queryKey: [queryKeys.profile, session],
         queryFn: async () => {
             let current_user_principal = ((session?.identity?.getPrincipal())?.toString() != undefined) ? (session?.identity?.getPrincipal())?.toString() : "";
             let response: UserProfile = {
@@ -480,17 +501,15 @@ export const useGetUserProfileDetail = (): UseQueryResult<UserProfile> => {
                 xp: "0",
                 image: "/usericon.png"
             };
-            const { actor, methods } = await useGamingGuildsWorldNodeClient();
-            const worldHub = await useWorldHubClient();
+            const { actor, methods } = await useGamingGuildsWorldNodeClient(session?.identity);
+            const worldHub = await useWorldHubClient(session?.identity);
             let UserEntity: Result_5 = { ok: [] };
-            let entities: Result_5 = { ok: [] };
             let profile: { uid: string; username: string; image: string; } = { uid: "", username: "", image: "" };
             await Promise.all(
-                [actor[methods.getSpecificUserEntities](gamingGuildsCanisterId, gamingGuildsCanisterId, [current_user_principal]) as Promise<Result_5>, worldHub.actor[worldHub.methods.getUserProfile]({ uid: current_user_principal }) as Promise<{ uid: string; username: string; image: string; }>, actor[methods.getAllUserEntities](gamingGuildsCanisterId, gamingGuildsCanisterId, []) as Promise<Result_5>]
+                [actor[methods.getSpecificUserEntities](gamingGuildsCanisterId, gamingGuildsCanisterId, [current_user_principal]) as Promise<Result_5>, worldHub.actor[worldHub.methods.getUserProfile]({ uid: current_user_principal }) as Promise<{ uid: string; username: string; image: string; }>]
             ).then((results) => {
                 UserEntity = results[0];
                 profile = results[1];
-                entities = results[2];
             });
             if (isResult_5Ok(UserEntity)) {
                 let fields = UserEntity.ok[0].fields;
@@ -500,19 +519,7 @@ export const useGetUserProfileDetail = (): UseQueryResult<UserProfile> => {
                     }
                 };
             } else {
-                let userIsMember = false;
-                for (let i = 0; i < entities.ok.length; i += 1) {
-                    if (entities.ok[i].eid == current_user_principal) {
-                        userIsMember = true;
-                    }
-                };
-                if (!userIsMember) {
-                    let guildCanister = await useGamingGuildsClient();
-                    let res = await guildCanister.actor[guildCanister.methods.processAction]({
-                        fields: [],
-                        actionId: "create_profile"
-                    });
-                }
+                response.xp = "0";
             };
             response = {
                 uid: profile.uid,
@@ -525,15 +532,80 @@ export const useGetUserProfileDetail = (): UseQueryResult<UserProfile> => {
     });
 };
 
+export const useGetUserCompleteDetail = (): UseQueryResult<UserCompleteDetail> => {
+    const { session } = useAuthContext();
+    return useQuery({
+        queryKey: [queryKeys.user_complete_detail, session],
+        queryFn: async () => {
+            let current_user_principal = ((session?.identity?.getPrincipal())?.toString() != undefined) ? (session?.identity?.getPrincipal())?.toString() : "";
+            let response: UserCompleteDetail = {
+                uid: current_user_principal ? current_user_principal : "",
+                username: current_user_principal ? (current_user_principal).substring(0, 10) + "..." : "",
+                xp: "0",
+                image: "/usericon.png",
+                twitter: {
+                    username: "",
+                    id: ""
+                },
+                discord: {
+                    username: ""
+                }
+            };
+            const { actor, methods } = await useGamingGuildsWorldNodeClient(session?.identity);
+            const worldHub = await useWorldHubClient(session?.identity);
+            let UserEntity: Result_5 = { ok: [] };
+            let profile: { uid: string; username: string; image: string; } = { uid: "", username: "", image: "" };
+            let _twitter: [string, string] = ["", ""];
+            let _discord: string = "";
+            await Promise.all(
+                [actor[methods.getSpecificUserEntities](gamingGuildsCanisterId, gamingGuildsCanisterId, [current_user_principal]) as Promise<Result_5>, worldHub.actor[worldHub.methods.getUserProfile]({ uid: current_user_principal }) as Promise<{ uid: string; username: string; image: string; }>, worldHub.actor[worldHub.methods.getUserTwitterDetails](current_user_principal) as Promise<[string, string]>, worldHub.actor[worldHub.methods.getUserDiscordDetails](current_user_principal) as Promise<string>]
+            ).then((results) => {
+                UserEntity = results[0];
+                profile = results[1];
+                _twitter = results[2];
+                _discord = results[3];
+            });
+            if (isResult_5Ok(UserEntity)) {
+                let fields = UserEntity.ok[0].fields;
+                for (let i = 0; i < fields.length; i += 1) {
+                    if (fields[i].fieldName == "xp_leaderboard") {
+                        response.xp = (((fields[i].fieldValue).split("."))[0]).toString();
+                    }
+                };
+            } else {
+                let guildCanister = await useGamingGuildsClient(session?.identity);
+                let res = await guildCanister.actor[guildCanister.methods.processAction]({
+                    fields: [],
+                    actionId: "create_profile"
+                });
+            };
+            response = {
+                uid: profile.uid,
+                username: (profile.username == profile.uid) ? (profile.uid).substring(0, 10) + "..." : (profile.username.length > 10) ? (profile.username).substring(0, 10) + "..." : profile.username,
+                xp: response.xp,
+                image: (profile.image != "") ? profile.image : "/usericon.png",
+                twitter: {
+                    username: _twitter[1],
+                    id: _twitter[0]
+                },
+                discord: {
+                    username: _discord
+                }
+            };
+            return response;
+        },
+    });
+};
+
 export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.all_quests_info],
+        queryKey: [queryKeys.all_quests_info, session],
         queryFn: async () => {
             let current_user_principal = (session?.identity?.getPrincipal()) ? ((session?.identity?.getPrincipal()).toString()) : "2vxsx-fae";
-            const { actor, methods } = await useGamingGuildsClient();
-            const worldNode = await useGamingGuildsWorldNodeClient();
-            const worldHub = await useWorldHubClient();
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
+            const worldNode = await useGamingGuildsWorldNodeClient(session?.identity);
+            const worldHub = await useWorldHubClient(session?.identity);
 
             let configs: GuildConfig[] = [];
             let actions: Action[] = [];
@@ -562,6 +634,10 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                         requireEntireNode: false
                     });
                     console.log("createNewUser response : " + new_user);
+                    let res = await actor[methods.processAction]({
+                        fields: [],
+                        actionId: "create_profile"
+                    });
                     actionStates = await actor[methods.getAllUserActionStatesComposite]({ uid: current_user_principal }) as Result_6;
                 }
             };
@@ -584,7 +660,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
             };
             total_world_configs = world_ids.length;
             for (let i = 0; i < world_ids.length; i += 1) {
-                let world = await useWorldClient(world_ids[i]);
+                let world = await useWorldClient(world_ids[i], session?.identity);
                 all_promises.push(world.actor[world.methods.getAllConfigs]() as Promise<GuildConfig[]>);
             };
 
@@ -596,7 +672,12 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                         all_promises.push(actor[methods.getActionStatusComposite]({ uid: current_user_principal, aid: actions[k].aid }) as Promise<Result_7>);
                         for (let field = 0; field < quest_fields.length; field += 1) {
                             if (quest_fields[field].fieldName == actions[k].aid) {
-                                let ids_arr = (quest_fields[field].fieldValue).split(",", 5);
+                                let x = (quest_fields[field].fieldValue).split(",", 5);
+                                let ids_arr: string[] = [];
+                                let p_string = (quest_fields[field].fieldValue);
+                                if (x.length > 0) ids_arr.push(p_string.substring(p_string.length - 63));
+                                if (x.length > 1) ids_arr.push(p_string.substring(p_string.length - 127, p_string.length - 64));
+                                if (x.length > 2) ids_arr.push(p_string.substring(p_string.length - 191, p_string.length - 128));
                                 for (let j = 0; j < ids_arr.length; j += 1) {
                                     user_ids_map.set(ids_arr[j], true);
                                 };
@@ -606,6 +687,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                     };
                 }
             };
+            user_ids_map.set("lgjp4-nfvab-rl4wt-77he2-3hnxe-24pvi-7rykv-6yyr4-sqwdd-4j2fz-fae", true);
             for (const id of user_ids_map.keys()) {
                 all_promises.push(worldHub.actor[worldHub.methods.getUserProfile]({ uid: id }) as Promise<{ uid: string; username: string; image: string; }>);
                 total_user_profiles = total_user_profiles + 1;
@@ -614,7 +696,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                 for (let i = 0; i < world_ids.length; i += 1) {
                     other_worlds_configs.set(world_ids[i], results[i]);
                 };
-                for(let x = total_world_configs; x < total_world_configs + total_actionStatus; x += 1) {
+                for (let x = total_world_configs; x < total_world_configs + total_actionStatus; x += 1) {
                     actionStatusResponseOfUser.push(results[x]);
                 };
                 for (let x = total_actionStatus + total_world_configs; x < results.length; x += 1) {
@@ -623,334 +705,344 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
             });
 
             let actionStatusResponseOfUserIndex = 0;
-            for (let k = 0; k < actions.length; k += 1) {
-                for (let i = 0; i < configs.length; i += 1) {
-                    let entry: GuildCard = {
-                        aid: "",
-                        title: "",
-                        description: "",
-                        image: "",
-                        rewards: [],
-                        countCompleted: "0",
-                        gameUrl: "",
-                        mustHave: [],
-                        progress: [],
-                        expiration: "0",
-                        type: "Incomplete",
-                        gamersImages: [],
-                        dailyQuest: {
-                            isDailyQuest: false,
-                            resetsIn: ""
-                        }
-                    };
-                    if (configs[i].cid == actions[k].aid) {
-                        let diff: bigint = 0n;
-                        let config_fields: { name: string; imageUrl: string; gameUrl: string; description: string; } = getFieldsOfConfig(configs, configs[i].cid);
-                        entry.aid = actions[k].aid;
-                        entry.title = config_fields.name;
-                        entry.image = config_fields.imageUrl;
-                        entry.gameUrl = config_fields.gameUrl;
-                        entry.description = config_fields.description;
-                        entry.countCompleted = getTotalCompletionOfQuest(total_completions_fields, configs[i].cid);
-                        var isConstraintsFulfilled = true;
-                        if (actions[k]['callerAction']) {
-                            //process actionConstraints
-                            if (actions[k]['callerAction'][0]?.['actionConstraint']) {
-                                // process timeConstraints
-                                if (actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]) {
-                                    // update action expiration
-                                    let current = BigInt(new Date().getTime());
-                                    if (actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionExpirationTimestamp'][0]) {
-                                        let expiration: undefined | bigint = (actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionExpirationTimestamp'][0]);
-                                        expiration = ((expiration != undefined) ? expiration : 0n) / BigInt(1000000);
-                                        diff = expiration - current;
-                                        if (diff > 0) {
-                                            entry.expiration = "-" + msToTime(Number(diff));
+            try {
+                for (let k = 0; k < actions.length; k += 1) {
+                    for (let i = 0; i < configs.length; i += 1) {
+                        let entry: GuildCard = {
+                            aid: "",
+                            title: "",
+                            description: "",
+                            image: "",
+                            rewards: [],
+                            countCompleted: "0",
+                            gameUrl: "",
+                            mustHave: [],
+                            progress: [],
+                            expiration: "0",
+                            type: "Incomplete",
+                            gamersImages: [],
+                            dailyQuest: {
+                                isDailyQuest: false,
+                                resetsIn: ""
+                            },
+                            kind: "Gaming",
+                            quest_type: "transfer"
+                        };
+                        if (configs[i].cid == actions[k].aid) {
+                            entry.kind = getTypeFieldOfConfig(configs, configs[i].cid) as "Gaming" | "Featured" | "Social";
+                            let diff: bigint = 0n;
+                            let config_fields: { name: string; imageUrl: string; gameUrl: string; description: string; } = getFieldsOfConfig(configs, configs[i].cid);
+                            entry.aid = actions[k].aid;
+                            entry.title = config_fields.name;
+                            entry.image = config_fields.imageUrl;
+                            entry.gameUrl = config_fields.gameUrl;
+                            entry.description = config_fields.description;
+                            entry.countCompleted = getTotalCompletionOfQuest(total_completions_fields, configs[i].cid);
+                            var isConstraintsFulfilled = true;
+                            if (actions[k]['callerAction']) {
+                                //process actionConstraints
+                                if (actions[k]['callerAction'][0]?.['actionConstraint']) {
+                                    // process timeConstraints
+                                    if (actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]) {
+                                        // update action expiration
+                                        let current = BigInt(new Date().getTime());
+                                        if (actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionExpirationTimestamp'][0]) {
+                                            let expiration: undefined | bigint = (actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionExpirationTimestamp'][0]);
+                                            expiration = ((expiration != undefined) ? expiration : 0n) / BigInt(1000000);
+                                            diff = expiration - current;
+                                            if (diff > 0) {
+                                                entry.expiration = "-" + msToTime(Number(diff));
+                                            }
                                         }
-                                    }
-
-                                    if (actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionStartTimestamp'][0]) {
-                                        let start: undefined | bigint = (actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionStartTimestamp'][0]);
-                                        start = ((start != undefined) ? start : 0n) / BigInt(1000000);
-                                        entry.expiration = "+" + msToTime(Number(start - current));
-                                    }
-
-                                    // process action time intervals
-                                    if (actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionTimeInterval'][0]) {
-                                        let duration = actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionTimeInterval'][0]?.intervalDuration;
-                                        let { intervalStartTs, actionCount, actionId } = getActionState(isActionStatesUserOk(actionStates) ? actionStates.ok : [], actions[k].aid);
-                                        if (duration == 86400000000000n) {
-                                            entry.dailyQuest.isDailyQuest = true;
-                                        };
-                                        let actionsPerInterval = actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionTimeInterval'][0]?.actionsPerInterval;
-                                        duration = ((duration != undefined) ? duration : 0n) / BigInt(1000000);
-                                        intervalStartTs = ((intervalStartTs != undefined) ? BigInt(intervalStartTs) : 0n) / BigInt(1000000);
-                                        actionsPerInterval = ((actionsPerInterval != undefined) ? BigInt(actionsPerInterval) : 0n);
-                                        if ((intervalStartTs + duration) > current && actionCount >= actionsPerInterval && actionsPerInterval > 0) {
-                                            claimed_quests.push(actionId);
-                                            entry.dailyQuest.resetsIn = msToTime(Number((intervalStartTs + duration) - current));
+    
+                                        if (actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionStartTimestamp'][0]) {
+                                            let start: undefined | bigint = (actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionStartTimestamp'][0]);
+                                            start = ((start != undefined) ? start : 0n) / BigInt(1000000);
+                                            entry.expiration = "+" + msToTime(Number(start - current));
+                                        }
+    
+                                        // process action time intervals
+                                        if (actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionTimeInterval'][0]) {
+                                            let duration = actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionTimeInterval'][0]?.intervalDuration;
+                                            let { intervalStartTs, actionCount, actionId } = getActionState(isActionStatesUserOk(actionStates) ? actionStates.ok : [], actions[k].aid);
+                                            if (duration == 86400000000000n) {
+                                                entry.dailyQuest.isDailyQuest = true;
+                                            };
+                                            let actionsPerInterval = actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionTimeInterval'][0]?.actionsPerInterval;
+                                            duration = ((duration != undefined) ? duration : 0n) / BigInt(1000000);
+                                            intervalStartTs = ((intervalStartTs != undefined) ? BigInt(intervalStartTs) : 0n) / BigInt(1000000);
+                                            actionsPerInterval = ((actionsPerInterval != undefined) ? BigInt(actionsPerInterval) : 0n);
+                                            if ((intervalStartTs + duration) > current && actionCount >= actionsPerInterval && actionsPerInterval > 0) {
+                                                claimed_quests.push(actionId);
+                                                entry.dailyQuest.resetsIn = msToTime(Number((intervalStartTs + duration) - current));
+                                            };
                                         };
                                     };
-                                };
-
-                                // process ActionStatusResponse
-                                let actionStatusResponse = actionStatusResponseOfUser[actionStatusResponseOfUserIndex];
-                                actionStatusResponseOfUserIndex = actionStatusResponseOfUserIndex + 1;
-                                if (isActionStatusOk(actionStatusResponse)) {
-                                    let status = actionStatusResponse.ok;
-                                    if (!status.isValid) {
+    
+                                    // process ActionStatusResponse
+                                    let actionStatusResponse = actionStatusResponseOfUser[actionStatusResponseOfUserIndex];
+                                    actionStatusResponseOfUserIndex = actionStatusResponseOfUserIndex + 1;
+                                    if (isActionStatusOk(actionStatusResponse)) {
+                                        let status = actionStatusResponse.ok;
+                                        if (!status.isValid) {
+                                            isConstraintsFulfilled = false;
+                                        };
+                                        for (let x = 0; x < status.actionHistoryStatus.length; x += 1) {
+                                            let currentValue = (status.actionHistoryStatus[x].currentValue).split(".")[0].toString();
+                                            let expected = (status.actionHistoryStatus[x].expectedValue).split(".")[0].toString();
+    
+                                            // check other world entities as well, if worldId is present
+                                            let isOtherWorldEntity = false;
+                                            let actionHistoryConstraints = actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionHistory'][0];
+                                            if (actionHistoryConstraints) {
+                                                if (actionHistoryConstraints?.updateEntity.wid) {
+                                                    if (status.actionHistoryStatus[x].eid == actionHistoryConstraints.updateEntity.eid) {
+                                                        isOtherWorldEntity = true;
+                                                    };
+                                                };
+                                            };
+                                            if (isOtherWorldEntity && actionHistoryConstraints) {
+                                                let world_id = actionHistoryConstraints.updateEntity.wid[0];
+                                                let world_configs = other_worlds_configs.get(world_id);
+                                                let fields = getFieldsOfConfig(world_configs, actionHistoryConstraints.updateEntity.eid);
+                                                if (fields.name != "" && fields.imageUrl != "") {
+                                                    if (actionHistoryConstraints.updateEntity.eid.includes("badge") || actionHistoryConstraints.updateEntity.eid.includes("Badge") || actionHistoryConstraints.updateEntity.eid.includes("stake") || actionHistoryConstraints.updateEntity.eid.includes("Stake")) {
+                                                        let mustHaveEntry = {
+                                                            name: fields.name,
+                                                            imageUrl: fields.imageUrl,
+                                                            quantity: currentValue + "/" + expected,
+                                                            description: ""
+                                                        };
+                                                        mustHaveEntry.description = fields.description;
+                                                        entry.mustHave.push(mustHaveEntry);
+                                                    } else {
+                                                        let progressEntry = {
+                                                            name: fields.name,
+                                                            imageUrl: fields.imageUrl,
+                                                            quantity: currentValue + "/" + expected,
+                                                            description: ""
+                                                        };
+                                                        progressEntry.description = fields.description;
+                                                        entry.progress.push(progressEntry);
+                                                    }
+                                                };
+                                            } else {
+                                                let fields = getFieldsOfConfig(configs, status.actionHistoryStatus[x].eid);
+                                                if (fields.name != "" && fields.imageUrl != "") {
+                                                    if (status.actionHistoryStatus[x].eid.includes("badge") || status.actionHistoryStatus[x].eid.includes("Badge") || status.actionHistoryStatus[x].eid.includes("stake") || status.actionHistoryStatus[x].eid.includes("Stake")) {
+                                                        let mustHaveEntry = {
+                                                            name: fields.name,
+                                                            imageUrl: fields.imageUrl,
+                                                            quantity: currentValue + "/" + expected,
+                                                            description: ""
+                                                        };
+                                                        mustHaveEntry.description = fields.description;
+                                                        entry.mustHave.push(mustHaveEntry);
+                                                    } else {
+                                                        let progressEntry = {
+                                                            name: fields.name,
+                                                            imageUrl: fields.imageUrl,
+                                                            quantity: currentValue + "/" + expected,
+                                                            description: ""
+                                                        };
+                                                        progressEntry.description = fields.description;
+                                                        entry.progress.push(progressEntry);
+                                                    }
+                                                };
+                                            };
+                                        };
+                                        for (let x = 0; x < status.entitiesStatus.length; x += 1) {
+                                            let currentValue = (status.entitiesStatus[x].currentValue).split(".")[0].toString();
+                                            let expected = (status.entitiesStatus[x].expectedValue).split(".")[0].toString();
+                                            let fields = getFieldsOfConfig(configs, status.entitiesStatus[x].eid);
+                                            if (fields.name != "" && fields.imageUrl != "") {
+                                                if (status.entitiesStatus[x].eid.includes("badge") || status.entitiesStatus[x].eid.includes("Badge") || status.entitiesStatus[x].eid.includes("stake") || status.entitiesStatus[x].eid.includes("Stake")) {
+                                                    let mustHaveEntry = {
+                                                        name: fields.name,
+                                                        imageUrl: fields.imageUrl,
+                                                        quantity: currentValue + "/" + expected,
+                                                        description: ""
+                                                    };
+                                                    mustHaveEntry.description = fields.description;
+                                                    entry.mustHave.push(mustHaveEntry);
+                                                } else {
+                                                    let progressEntry = {
+                                                        name: fields.name,
+                                                        imageUrl: fields.imageUrl,
+                                                        quantity: currentValue + "/" + expected,
+                                                        description: ""
+                                                    };
+                                                    progressEntry.description = fields.description;
+                                                    entry.progress.push(progressEntry);
+                                                }
+                                            };
+                                            fields = getFieldsOfConfig(configs, status.entitiesStatus[x].fieldName);
+                                            if (fields.name != "" && fields.imageUrl != "") {
+                                                if (status.entitiesStatus[x].fieldName.includes("badge") || status.entitiesStatus[x].fieldName.includes("Badge") || status.entitiesStatus[x].fieldName.includes("stake") || status.entitiesStatus[x].fieldName.includes("Stake")) {
+                                                    let mustHaveEntry = {
+                                                        name: fields.name,
+                                                        imageUrl: fields.imageUrl,
+                                                        quantity: currentValue + "/" + expected,
+                                                        description: ""
+                                                    };
+                                                    mustHaveEntry.description = fields.description;
+                                                    entry.mustHave.push(mustHaveEntry);
+                                                } else {
+                                                    let progressEntry = {
+                                                        name: fields.name,
+                                                        imageUrl: fields.imageUrl,
+                                                        quantity: currentValue + "/" + expected,
+                                                        description: ""
+                                                    };
+                                                    progressEntry.description = fields.description;
+                                                    entry.progress.push(progressEntry);
+                                                }
+                                            };
+                                        };
+                                    } else if (isActionStatesUserNotFoundErr(actionStatusResponse)) {
                                         isConstraintsFulfilled = false;
                                     };
-                                    for (let x = 0; x < status.actionHistoryStatus.length; x += 1) {
-                                        let currentValue = (status.actionHistoryStatus[x].currentValue).split(".")[0].toString();
-                                        let expected = (status.actionHistoryStatus[x].expectedValue).split(".")[0].toString();
-
-                                        // check other world entities as well, if worldId is present
-                                        let isOtherWorldEntity = false;
-                                        let actionHistoryConstraints = actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['timeConstraint'][0]?.['actionHistory'][0];
-                                        if (actionHistoryConstraints) {
-                                            if (actionHistoryConstraints?.updateEntity.wid) {
-                                                if (status.actionHistoryStatus[x].eid == actionHistoryConstraints.updateEntity.eid) {
-                                                    isOtherWorldEntity = true;
-                                                };
-                                            };
-                                        };
-                                        if (isOtherWorldEntity && actionHistoryConstraints) {
-                                            let world_id = actionHistoryConstraints.updateEntity.wid[0];
-                                            let world_configs = other_worlds_configs.get(world_id);
-                                            let fields = getFieldsOfConfig(world_configs, actionHistoryConstraints.updateEntity.eid);
-                                            if (fields.name != "" && fields.imageUrl != "") {
-                                                if(actionHistoryConstraints.updateEntity.eid.includes("badge") || actionHistoryConstraints.updateEntity.eid.includes("Badge")) {
-                                                    let mustHaveEntry = {
-                                                        name: fields.name,
-                                                        imageUrl: fields.imageUrl,
-                                                        quantity: currentValue + "/" + expected,
-                                                        description: ""
-                                                    };
-                                                    mustHaveEntry.description = fields.description;
-                                                    entry.mustHave.push(mustHaveEntry);
-                                                } else {
-                                                    let progressEntry = {
-                                                        name: fields.name,
-                                                        imageUrl: fields.imageUrl,
-                                                        quantity: currentValue + "/" + expected,
-                                                        description: ""
-                                                    };
-                                                    progressEntry.description = fields.description;
-                                                    entry.progress.push(progressEntry);
-                                                }
-                                            };
-                                        } else {
-                                            let fields = getFieldsOfConfig(configs, status.actionHistoryStatus[x].eid);
-                                            if (fields.name != "" && fields.imageUrl != "") {
-                                                if(status.actionHistoryStatus[x].eid.includes("badge") || status.actionHistoryStatus[x].eid.includes("Badge")) {
-                                                    let mustHaveEntry = {
-                                                        name: fields.name,
-                                                        imageUrl: fields.imageUrl,
-                                                        quantity: currentValue + "/" + expected,
-                                                        description: ""
-                                                    };
-                                                    mustHaveEntry.description = fields.description;
-                                                    entry.mustHave.push(mustHaveEntry);
-                                                } else {
-                                                    let progressEntry = {
-                                                        name: fields.name,
-                                                        imageUrl: fields.imageUrl,
-                                                        quantity: currentValue + "/" + expected,
-                                                        description: ""
-                                                    };
-                                                    progressEntry.description = fields.description;
-                                                    entry.progress.push(progressEntry);
-                                                }
-                                            };
-                                        };
-                                    };
-                                    for (let x = 0; x < status.entitiesStatus.length; x += 1) {
-                                        let currentValue = (status.entitiesStatus[x].currentValue).split(".")[0].toString();
-                                        let expected = (status.entitiesStatus[x].expectedValue).split(".")[0].toString();
-                                        let fields = getFieldsOfConfig(configs, status.entitiesStatus[x].eid);
-                                        if (fields.name != "" && fields.imageUrl != "") {
-                                            if(status.entitiesStatus[x].eid.includes("badge") || status.entitiesStatus[x].eid.includes("Badge")) {
-                                                let mustHaveEntry = {
-                                                    name: fields.name,
-                                                    imageUrl: fields.imageUrl,
-                                                    quantity: currentValue + "/" + expected,
-                                                    description: ""
-                                                };
-                                                mustHaveEntry.description = fields.description;
-                                                entry.mustHave.push(mustHaveEntry);
-                                            } else {
-                                                let progressEntry = {
-                                                    name: fields.name,
-                                                    imageUrl: fields.imageUrl,
-                                                    quantity: currentValue + "/" + expected,
-                                                    description: ""
-                                                };
-                                                progressEntry.description = fields.description;
-                                                entry.progress.push(progressEntry);
+    
+                                    // process nftConstraints
+                                    let nftCons = actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['nftConstraint'];
+                                    let registries = [];
+                                    let nftConstraintsStatus: number[] = [];
+                                    if (nftCons?.length) {
+                                        for (let f = 0; f < nftCons.length; f += 1) {
+                                            if (isHoldNft(nftCons[f]['nftConstraintType'])) {
+                                                let nftActor = await useExtClient(nftCons[f].canister, session?.identity);
+                                                registries.push(nftActor.actor[nftActor.methods.getRegistry]());
                                             }
+    
                                         };
-                                        fields = getFieldsOfConfig(configs, status.entitiesStatus[x].fieldName);
-                                        if (fields.name != "" && fields.imageUrl != "") {
-                                            if(status.entitiesStatus[x].fieldName.includes("badge") || status.entitiesStatus[x].fieldName.includes("Badge")) {
-                                                let mustHaveEntry = {
-                                                    name: fields.name,
-                                                    imageUrl: fields.imageUrl,
-                                                    quantity: currentValue + "/" + expected,
-                                                    description: ""
+                                        await Promise.all(registries).then(
+                                            (_registries: any) => {
+                                                for (let k = 0; k < _registries.length; k++) {
+                                                    let _count = 0;
+                                                    for (let i = 0; i < _registries[k].length; i += 1) {
+                                                        if (AccountIdentifier.fromPrincipal({
+                                                            principal: Principal.fromText(current_user_principal),
+                                                            subAccount: undefined
+                                                        }).toHex() == _registries[k][i][1]) {
+                                                            _count = _count + 1;
+                                                        };
+                                                    }
+                                                    nftConstraintsStatus.push(_count);
                                                 };
-                                                mustHaveEntry.description = fields.description;
-                                                entry.mustHave.push(mustHaveEntry);
-                                            } else {
-                                                let progressEntry = {
-                                                    name: fields.name,
-                                                    imageUrl: fields.imageUrl,
-                                                    quantity: currentValue + "/" + expected,
-                                                    description: ""
-                                                };
-                                                progressEntry.description = fields.description;
-                                                entry.progress.push(progressEntry);
+                                                return _registries;
                                             }
+                                        ).then(
+                                            response => {
+                                                registries = response;
+                                            }
+                                        );
+    
+                                        for (let i = 0; i < nftCons.length; i += 1) {
+                                            if (nftConstraintsStatus[i] == 0) {
+                                                isConstraintsFulfilled = false;
+                                            }
+                                            config_fields = getFieldsOfConfig(configs, nftCons[i].canister);
+                                            if (config_fields.name != "" && config_fields.imageUrl != "") {
+                                                let mustHaveEntry = {
+                                                    name: config_fields.name,
+                                                    imageUrl: config_fields.imageUrl,
+                                                    quantity: nftConstraintsStatus[i] + "/" + "1",
+                                                    description: ""
+                                                };
+                                                mustHaveEntry.description = config_fields.description;
+                                                entry.mustHave.push(mustHaveEntry);
+                                            };
                                         };
-                                    };
-                                } else if (isActionStatesUserNotFoundErr(actionStatusResponse)) {
-                                    isConstraintsFulfilled = false;
+                                    }
+    
+                                    if (isConstraintsFulfilled) {
+                                        entry.type = "Completed"
+                                    } else {
+                                        entry.type = "Incomplete"
+                                    }
+    
+                                }
+                                else { // if actionConstraints not present
+                                    entry.type = "Completed";
                                 };
-
-                                // process nftConstraints
-                                let nftCons = actions[k]['callerAction'][0]?.['actionConstraint'][0]?.['nftConstraint'];
-                                let registries = [];
-                                let nftConstraintsStatus: number[] = [];
-                                if (nftCons?.length) {
-                                    for (let f = 0; f < nftCons.length; f += 1) {
-                                        if (isHoldNft(nftCons[f]['nftConstraintType'])) {
-                                            let nftActor = await useExtClient(nftCons[f].canister);
-                                            registries.push(nftActor.actor[nftActor.methods.getRegistry]());
-                                        }
-
-                                    };
-                                    await Promise.all(registries).then(
-                                        (_registries: any) => {
-                                            for (let k = 0; k < _registries.length; k++) {
-                                                let _count = 0;
-                                                for (let i = 0; i < _registries[k].length; i += 1) {
-                                                    if (AccountIdentifier.fromPrincipal({
-                                                        principal: Principal.fromText(current_user_principal),
-                                                        subAccount: undefined
-                                                    }).toHex() == _registries[k][i][1]) {
-                                                        _count = _count + 1;
-                                                    };
-                                                }
-                                                nftConstraintsStatus.push(_count);
+    
+                                // process actionResults for rewards
+                                let outcomes = actions[k]['callerAction'][0]?.['actionResult']?.['outcomes'];
+                                if (outcomes) {
+                                    for (let f = 0; f < outcomes.length; f += 1) {
+                                        let possible_outcome_type = outcomes[f]['possibleOutcomes'][0]?.['option'];
+                                        if(possible_outcome_type != undefined) {
+                                            if (isTransferIcrc(possible_outcome_type)) {
+                                                let token_config = getFieldsOfConfig(configs, possible_outcome_type.transferIcrc.canister);
+                                                entry.rewards.push({
+                                                    name: token_config.name,
+                                                    imageUrl: token_config.imageUrl,
+                                                    value: (possible_outcome_type.transferIcrc.quantity).toString(),
+                                                    description: token_config.description
+                                                });
                                             };
-                                            return _registries;
-                                        }
-                                    ).then(
-                                        response => {
-                                            registries = response;
-                                        }
-                                    );
-
-                                    for (let i = 0; i < nftCons.length; i += 1) {
-                                        if (nftConstraintsStatus[i] == 0) {
-                                            isConstraintsFulfilled = false;
-                                        }
-                                        config_fields = getFieldsOfConfig(configs, nftCons[i].canister);
-                                        if (config_fields.name != "" && config_fields.imageUrl != "") {
-                                            let mustHaveEntry = {
-                                                name: config_fields.name,
-                                                imageUrl: config_fields.imageUrl,
-                                                quantity: nftConstraintsStatus[i] + "/" + "1",
-                                                description: ""
+                                            if (isUpdateEntity(possible_outcome_type)) {
+                                                config_fields = getFieldsOfConfig(configs, possible_outcome_type.updateEntity.eid);
+                                                if (config_fields.name != "" && config_fields.imageUrl != "") {
+                                                    entry.rewards.push({
+                                                        name: config_fields.name,
+                                                        imageUrl: config_fields.imageUrl,
+                                                        value: ((isIncreamentNumber(possible_outcome_type.updateEntity.updates[0])) ? (possible_outcome_type.updateEntity.updates[0].incrementNumber.fieldValue.number).toString() : ""),
+                                                        description: config_fields.description
+                                                    });
+                                                };
                                             };
-                                            mustHaveEntry.description = config_fields.description;
-                                            entry.mustHave.push(mustHaveEntry);
-                                        };
-                                    };
-                                }
-
-                                if (isConstraintsFulfilled) {
-                                    entry.type = "Completed"
-                                } else {
-                                    entry.type = "Incomplete"
-                                }
-
-                            } 
-                            else { // if actionConstraints not present
-                                entry.type = "Completed";
-                            };
-
-                            // process actionResults for rewards
-                            let outcomes = actions[k]['callerAction'][0]?.['actionResult']?.['outcomes'];
-                            if (outcomes) {
-                                for (let f = 0; f < outcomes.length; f += 1) {
-                                    let possible_outcome_type = outcomes[f]['possibleOutcomes'][0]['option'];
-                                    if (isTransferIcrc(possible_outcome_type)) {
-                                        entry.rewards.push({
-                                            name: "BOOM",
-                                            imageUrl: "/boom-logo.png",
-                                            value: (possible_outcome_type.transferIcrc.quantity).toString(),
-                                            description: "The BOOM token that powers the BOOM gaming ecosystem and can be traded on ICP DEXs."
-                                        });
-                                    };
-                                    if (isUpdateEntity(possible_outcome_type)) {
-                                        config_fields = getFieldsOfConfig(configs, possible_outcome_type.updateEntity.eid);
-                                        if (config_fields.name != "" && config_fields.imageUrl != "") {
-                                            entry.rewards.push({
-                                                name: config_fields.name,
-                                                imageUrl: config_fields.imageUrl,
-                                                value: ((isIncreamentNumber(possible_outcome_type.updateEntity.updates[0])) ? (possible_outcome_type.updateEntity.updates[0].incrementNumber.fieldValue.number).toString() : ""),
-                                                description: config_fields.description
-                                            });
-                                        };
-                                    };
-                                    if (isMintNft(possible_outcome_type)) {
-                                        // will be handled later
+                                            if (isMintNft(possible_outcome_type)) {
+                                                // will be handled later
+                                            };
+                                        }
+                                        
                                     };
                                 };
                             };
-                        };
-                        for (let j = 0; j < claimed_quests.length; j += 1) {
-                            if (claimed_quests[j] == configs[i].cid) {
-                                entry.type = "Claimed";
+                            for (let j = 0; j < claimed_quests.length; j += 1) {
+                                if (claimed_quests[j] == configs[i].cid) {
+                                    entry.type = "Claimed";
+                                };
                             };
-                        };
-                        let user_principals: string[] = [];
-                        let quest_fields: Field[] = getFieldsOfEntity(entities.ok, "quest_participants");
-                        for (let field = 0; field < quest_fields.length; field += 1) {
-                            if (quest_fields[field].fieldName == actions[k].aid) {
-                                user_principals = (quest_fields[field].fieldValue).split(",", 5);
+                            let user_principals: string[] = [];
+                            let quest_fields: Field[] = getFieldsOfEntity(entities.ok, "quest_participants");
+                            for (let field = 0; field < quest_fields.length; field += 1) {
+                                if (quest_fields[field].fieldName == actions[k].aid) {
+                                    let x = (quest_fields[field].fieldValue).split(",", 5);
+                                    let p_string = (quest_fields[field].fieldValue);
+                                    if (x.length > 0) user_principals.push(p_string.substring(p_string.length - 63));
+                                    if (x.length > 1) user_principals.push(p_string.substring(p_string.length - 127, p_string.length - 64));
+                                    if (x.length > 2) user_principals.push(p_string.substring(p_string.length - 191, p_string.length - 128));
+                                };
                             };
-                        };
-                        if (user_principals.length == 0) {
-                            user_principals.push("lgjp4-nfvab-rl4wt-77he2-3hnxe-24pvi-7rykv-6yyr4-sqwdd-4j2fz-fae");
-                        };
-                        for (let id = 0; id < user_principals.length; id += 1) {
-                            let user_profile = user_profiles.get(user_principals[id]);
-                            if (user_profile.image != "") {
-                                entry.gamersImages.push(user_profile.image);
+                            if (user_principals.length == 0) {
+                                user_principals.push("lgjp4-nfvab-rl4wt-77he2-3hnxe-24pvi-7rykv-6yyr4-sqwdd-4j2fz-fae");
                             };
-                            if (entry.gamersImages.length == 3) {
-                                break;
+                            for (let id = 0; id < user_principals.length; id += 1) {
+                                let user_profile = user_profiles.get(user_principals[id]);
+                                if (user_profile.image != "") {
+                                    entry.gamersImages.push(user_profile.image);
+                                };
+                                if (entry.gamersImages.length == 3) {
+                                    break;
+                                };
                             };
-                        };
-                        if (entry.gamersImages.length < 3) {
-                            for (let id = 0; id <= Math.min(3, (3 - entry.gamersImages.length)); id += 1) {
-                                entry.gamersImages.push("/usericon.png");
+                            if (entry.gamersImages.length < 3) {
+                                for (let id = 0; id <= Math.min(3, (3 - entry.gamersImages.length)); id += 1) {
+                                    entry.gamersImages.push("/usericon.png");
+                                };
                             };
+                            if (diff >= 0n) {
+                                response.push(entry);
+                            }
                         };
-                        if (diff >= 0n) {
-                            response.push(entry);
-                        }
                     };
                 };
-            };
+            } catch (e) {
+                console.log(e);
+            }
             let final_response: GuildCard[] = [];
-            // for (let x = 0; x < response.length; x += 1) {
-            //     if(current_user_principal == "2vxsx-fae") {
-            //         response[x].type = "Incomplete";
-            //     };
-            // };
             for (let x = 0; x < response.length; x += 1) {
                 if (response[x].type == "Completed") {
                     final_response.push(response[x]);
@@ -966,13 +1058,23 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                     final_response.push(response[x]);
                 }
             };
+            let bgg_quests_type = getTypeFieldOfConfig(configs, "bgg_quests_type") as "transfer" | "burn";
             for (let x = 0; x < response.length; x += 1) {
                 if (response[x].type == "Claimed") {
                     final_response.push(response[x]);
                 }
+                response[x].quest_type = bgg_quests_type;
             };
-            console.log(final_response);
-            return final_response;
+            let sorted_final_response: GuildCard[] = [];
+            let sorting_kinds: String[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Gaming", "Social"];
+            for(let i = 0; i < sorting_kinds.length; i += 1) {
+                for(let j = 0; j < final_response.length; j += 1) {
+                    if(final_response[j].kind == sorting_kinds[i]) {
+                        sorted_final_response.push(final_response[j]);
+                    }
+                };
+            };
+            return sorted_final_response;
         },
     });
 };
@@ -982,8 +1084,8 @@ export const useGetTotalQuests = (): UseQueryResult<number> => {
     return useQuery({
         queryKey: [queryKeys.total_quests],
         queryFn: async () => {
-            const { actor, methods } = await useGamingGuildsClient();
-            const worldNode = await useGamingGuildsWorldNodeClient();
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
+            const worldNode = await useGamingGuildsWorldNodeClient(session?.identity);
             let configs: GuildConfig[] = [];
             let actions: Action[] = [];
             await Promise.all(
@@ -1008,10 +1110,10 @@ export const useGetTotalQuests = (): UseQueryResult<number> => {
 export const useGetUserVerifiedStatus = (): UseQueryResult<VerifiedStatus> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.verified_status],
+        queryKey: [queryKeys.verified_status, session],
         queryFn: async () => {
-            const { actor, methods } = await useGamingGuildsClient();
-            let current_user_principal = (session?.identity?.getPrincipal()) ? ((session?.identity?.getPrincipal()).toString()) : "2vxsx-fae";
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
+            let current_user_principal = ((session?.identity?.getPrincipal())?.toString() != undefined) ? (session?.identity?.getPrincipal())?.toString() : "2vxsx-fae";
             var res: VerifiedStatus = {
                 emailVerified: false,
                 phoneVerified: false
@@ -1037,6 +1139,7 @@ export const useGetUserVerifiedStatus = (): UseQueryResult<VerifiedStatus> => {
 export const useClaimReward = () => {
     const queryClient = useQueryClient();
     const { t } = useTranslation();
+    const { session } = useAuthContext();
     return useMutation({
         mutationFn: async ({
             aid,
@@ -1046,27 +1149,52 @@ export const useClaimReward = () => {
             rewards: { name: string; imageUrl: string; value: string; }[];
         }) => {
             try {
-                const { actor, methods } = await useGamingGuildsClient();
-                let result = await actor[methods.processActionAwait]({ actionId: aid, fields: [] }) as {
-                    ok: ActionReturn[];
-                    err: string | undefined;
-                };
-                if (result.ok == undefined) {
-                    throw (result.err);
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
+                if (aid.includes("twitter") && !aid.includes("twitter_login")) {
+                    const worldHub = await useWorldHubClient(session?.identity);
+                    let current_user_principal = ((session?.identity?.getPrincipal())?.toString() != undefined) ? (session?.identity?.getPrincipal())?.toString() : "";
+                    const user_twitter: [string, string] = await worldHub.actor[worldHub.methods.getUserTwitterDetails](current_user_principal) as [string, string];
+                    const response = await axios.post(ENV.TWITTER_QUEST_STATUS_URL, {}, {
+                        headers: {
+                            'authorization': ENV.KEY,
+                            'tusername': user_twitter[1],
+                            'tuserid': user_twitter[0],
+                            'principalid': current_user_principal,
+                            'actionid': aid + '_admin'
+                        },
+                        baseURL: ENV.BASE_URL
+                    });
+                    if (response.status != 200) {
+                        toast.error(response.data.msg);
+                        throw (response.data.msg);
+                    }
+                } else {
+                    let result = await actor[methods.processActionAwait]({ actionId: aid, fields: [] }) as {
+                        ok: ActionReturn[];
+                        err: string | undefined;
+                    };
+                    if (result.ok == undefined) {
+                        throw (result.err);
+                    }
                 }
             } catch (error) {
                 if (error instanceof Error) {
-                    throw error.message;
+                    console.log(error.message);
+                    throw new Error(error.message);
                 }
                 throw serverErrorMsg;
             }
         },
         onError: () => {
             toast.error(t("gaming_guilds.Quests.claim_reward_error"));
+            queryClient.refetchQueries({ queryKey: [queryKeys.boom_token_balance] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.all_guild_members_info] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.all_quests_info] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.profile] });
             closeToast();
         },
         onSuccess: (undefined, { aid: aid, rewards: rewards }) => {
-            toast.custom((t) => (
+            toast.custom(() => (
                 <div className="w-full h-screen bg-black/50 text-center p-0 m-0">
                     <div className="w-1/2 rounded-3xl mb-7 p-0.5 gradient-bg mt-48 inline-block">
                         <div className="h-full w-full dark:bg-white bg-dark rounded-3xl p-4 dark:text-black text-white text-center">

@@ -9,16 +9,17 @@ import {
     useQuery,
     useQueryClient,
 } from "@tanstack/react-query";
-import { gamingGuildsCanisterId, useBoomLedgerClient, useExtClient, useGamingGuildsClient, useGamingGuildsWorldNodeClient, useGuildsVerifierClient, useWorldClient, useICRCLedgerClient, useWorldHubClient } from "@/hooks";
+import { gamingGuildsCanisterId, useBoomLedgerClient, useExtClient, useGamingGuildsClient, useGamingGuildsWorldNodeClient, useGuildsVerifierClient, useWorldClient, useICRCLedgerClient, useWorldHubClient, useSwapCanisterClient } from "@/hooks";
 import { navPaths, serverErrorMsg } from "@/shared";
 import { useAuthContext } from "@/context/authContext";
-import { Profile, UserNftInfo, GuildConfig, GuildCard, StableEntity, Field, Action, Member, MembersInfo, ActionReturn, VerifiedStatus, UserProfile, UpdateEntity, TransferIcrc, MintNft, SetNumber, IncrementNumber, DecrementNumber, NftTransfer, ActionState, UpdateAction, ActionOutcomeHistory, ActionStatusReturn, configId, StableConfig, ConfigData, QuestGamersInfo, Result_6, Result_7, Result_5 } from "@/types";
+import { Profile, UserNftInfo, GuildConfig, GuildCard, StableEntity, Field, Action, Member, MembersInfo, ActionReturn, VerifiedStatus, UserProfile, UpdateEntity, TransferIcrc, MintNft, SetNumber, IncrementNumber, DecrementNumber, NftTransfer, ActionState, UpdateAction, ActionOutcomeHistory, ActionStatusReturn, configId, StableConfig, ConfigData, QuestGamersInfo, Result_6, Result_7, Result_5, EXTStake, ICRCStake, ParticipantDetails, WhitelistDetails, TokensInfo } from "@/types";
 import DialogProvider from "@/components/DialogProvider";
 import Button from "@/components/ui/Button";
 import Tokens from "../locale/en/Tokens.json";
 import Nfts from "../locale/en/Nfts.json";
 import { string } from "zod";
 import { AccountIdentifier } from "@dfinity/ledger-icp";
+import { getTypeFieldOfConfig } from "./guilds";
 
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const queryKeys = {
@@ -28,7 +29,13 @@ export const queryKeys = {
     user_nfts: "user_nfts",
     all_quests_info: "all_quests_info",
     all_guild_members_info: "all_guild_members_info",
-    page: "page"
+    page: "page",
+    stake_info: "stake_info",
+    stake_tier: "stake_tier",
+    participant_details: "participant_details",
+    swap_type: "swap_type",
+    whitelist_details: "whitelist_details",
+    participation_eligibility: "participation_eligibility"
 };
 
 function closeToast() {
@@ -136,9 +143,9 @@ const getAllFieldsOfConfig = (configs: GuildConfig[], config: string) => {
 export const getConfigsData = (configIds: configId[]): UseQueryResult<ConfigData[]> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [],
+        queryKey: [session],
         queryFn: async () => {
-            const { actor, methods } = await useGamingGuildsClient();
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
             let response: ConfigData[] = [];
             let configs = await actor[methods.getAllConfigs]() as StableConfig[];
             for (let id = 0; id < configIds.length; id += 1) {
@@ -179,33 +186,33 @@ const msToTime = (ms: number) => {
     let days = (hours / 24).toString().split(".")[0];
     hours = hours % 24;
     let res = "";
-    if(days != "0") res = res + days + "D ";
-    if(hours != 0) res = res + hours + "H ";
-    if(minutes != 0) res = res + minutes + "M ";
+    if (days != "0") res = res + days + "D ";
+    if (hours != 0) res = res + hours + "H ";
+    if (minutes != 0) res = res + minutes + "M ";
     return res;
 }
 
 export const useGetAllMembersInfo = (page: number = 1, leaderboardOf: string): UseQueryResult<MembersInfo> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.all_guild_members_info, page, leaderboardOf],
+        queryKey: [queryKeys.all_guild_members_info, page, leaderboardOf, session],
         queryFn: async () => {
             let sortingType = leaderboardOf;
-            if(leaderboardOf == "boom_leaderboard") {
+            if (leaderboardOf == "boom_leaderboard") {
                 sortingType = "xp_leaderboard";
             }
             let response: MembersInfo = {
                 totalMembers: "",
                 members: [],
             };
-            const { actor, methods } = await useGamingGuildsWorldNodeClient();
-            const worldHub = await useWorldHubClient();
+            const { actor, methods } = await useGamingGuildsWorldNodeClient(session?.identity);
+            const worldHub = await useWorldHubClient(session?.identity);
             // fetching totalMembers
             let totalMembersEntity: { ok: StableEntity[] } = { ok: [] };
             let entities: { ok: StableEntity[] } = { ok: [] };
             // Here 1 call will get added for Cases when leaderboards of different worlds will be fetched as well, currently we have only BOOM leaderboard
             await Promise.all(
-                [actor[methods.getSpecificUserEntities](gamingGuildsCanisterId, gamingGuildsCanisterId, ["total_members"]) as Promise<{ ok: StableEntity[]; }>, actor[methods.getUserEntitiesFromWorldNodeFilteredSortingComposite](gamingGuildsCanisterId, gamingGuildsCanisterId, sortingType, { 'Descending' : null },  [BigInt(page - 1)]) as Promise<{ ok: StableEntity[] }>]
+                [actor[methods.getSpecificUserEntities](gamingGuildsCanisterId, gamingGuildsCanisterId, ["total_members"]) as Promise<{ ok: StableEntity[]; }>, actor[methods.getUserEntitiesFromWorldNodeFilteredSortingComposite](gamingGuildsCanisterId, gamingGuildsCanisterId, sortingType, { 'Descending': null }, [BigInt(page - 1)]) as Promise<{ ok: StableEntity[] }>]
             ).then((results => {
                 totalMembersEntity = results[0];
                 entities = results[1];
@@ -279,7 +286,6 @@ export const useGetAllMembersInfo = (page: number = 1, leaderboardOf: string): U
             if (isAnonPresent) {
                 response.totalMembers = (Number(response.totalMembers) - 1).toString();
             }
-            console.log(response);
             return response;
         },
     });
@@ -288,12 +294,12 @@ export const useGetAllMembersInfo = (page: number = 1, leaderboardOf: string): U
 export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.all_quests_info],
+        queryKey: [queryKeys.all_quests_info, session],
         queryFn: async () => {
             let current_user_principal = (session?.identity?.getPrincipal()) ? ((session?.identity?.getPrincipal()).toString()) : "2vxsx-fae";
-            const { actor, methods } = await useGamingGuildsClient();
-            const worldNode = await useGamingGuildsWorldNodeClient();
-            const worldHub = await useWorldHubClient();
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
+            const worldNode = await useGamingGuildsWorldNodeClient(session?.identity);
+            const worldHub = await useWorldHubClient(session?.identity);
 
             let configs: GuildConfig[] = [];
             let actions: Action[] = [];
@@ -322,6 +328,10 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                         requireEntireNode: false
                     });
                     console.log("createNewUser response : " + new_user);
+                    let res = await actor[methods.processAction]({
+                        fields: [],
+                        actionId: "create_profile"
+                    });
                     actionStates = await actor[methods.getAllUserActionStatesComposite]({ uid: current_user_principal }) as Result_6;
                 }
             };
@@ -344,7 +354,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
             };
             total_world_configs = world_ids.length;
             for (let i = 0; i < world_ids.length; i += 1) {
-                let world = await useWorldClient(world_ids[i]);
+                let world = await useWorldClient(world_ids[i], session?.identity);
                 all_promises.push(world.actor[world.methods.getAllConfigs]() as Promise<GuildConfig[]>);
             };
 
@@ -356,7 +366,12 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                         all_promises.push(actor[methods.getActionStatusComposite]({ uid: current_user_principal, aid: actions[k].aid }) as Promise<Result_7>);
                         for (let field = 0; field < quest_fields.length; field += 1) {
                             if (quest_fields[field].fieldName == actions[k].aid) {
-                                let ids_arr = (quest_fields[field].fieldValue).split(",", 5);
+                                let x = (quest_fields[field].fieldValue).split(",", 5);
+                                let ids_arr: string[] = [];
+                                let p_string = (quest_fields[field].fieldValue);
+                                if (x.length > 0) ids_arr.push(p_string.substring(p_string.length - 63));
+                                if (x.length > 1) ids_arr.push(p_string.substring(p_string.length - 127, p_string.length - 64));
+                                if (x.length > 2) ids_arr.push(p_string.substring(p_string.length - 191, p_string.length - 128));
                                 for (let j = 0; j < ids_arr.length; j += 1) {
                                     user_ids_map.set(ids_arr[j], true);
                                 };
@@ -366,6 +381,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                     };
                 }
             };
+            user_ids_map.set("lgjp4-nfvab-rl4wt-77he2-3hnxe-24pvi-7rykv-6yyr4-sqwdd-4j2fz-fae", true);
             for (const id of user_ids_map.keys()) {
                 all_promises.push(worldHub.actor[worldHub.methods.getUserProfile]({ uid: id }) as Promise<{ uid: string; username: string; image: string; }>);
                 total_user_profiles = total_user_profiles + 1;
@@ -374,7 +390,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                 for (let i = 0; i < world_ids.length; i += 1) {
                     other_worlds_configs.set(world_ids[i], results[i]);
                 };
-                for(let x = total_world_configs; x < total_world_configs + total_actionStatus; x += 1) {
+                for (let x = total_world_configs; x < total_world_configs + total_actionStatus; x += 1) {
                     actionStatusResponseOfUser.push(results[x]);
                 };
                 for (let x = total_actionStatus + total_world_configs; x < results.length; x += 1) {
@@ -401,9 +417,12 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                         dailyQuest: {
                             isDailyQuest: false,
                             resetsIn: ""
-                        }
+                        },
+                        kind: "Gaming",
+                        quest_type: "transfer"
                     };
                     if (configs[i].cid == actions[k].aid) {
+                        entry.kind = getTypeFieldOfConfig(configs, configs[i].cid) as "Gaming" | "Featured" | "Social";
                         let diff: bigint = 0n;
                         let config_fields: { name: string; imageUrl: string; gameUrl: string; description: string; } = getFieldsOfConfig(configs, configs[i].cid);
                         entry.aid = actions[k].aid;
@@ -480,7 +499,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                                             let world_configs = other_worlds_configs.get(world_id);
                                             let fields = getFieldsOfConfig(world_configs, actionHistoryConstraints.updateEntity.eid);
                                             if (fields.name != "" && fields.imageUrl != "") {
-                                                if(actionHistoryConstraints.updateEntity.eid.includes("badge") || actionHistoryConstraints.updateEntity.eid.includes("Badge")) {
+                                                if (actionHistoryConstraints.updateEntity.eid.includes("badge") || actionHistoryConstraints.updateEntity.eid.includes("Badge") || actionHistoryConstraints.updateEntity.eid.includes("stake") || actionHistoryConstraints.updateEntity.eid.includes("Stake")) {
                                                     let mustHaveEntry = {
                                                         name: fields.name,
                                                         imageUrl: fields.imageUrl,
@@ -503,7 +522,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                                         } else {
                                             let fields = getFieldsOfConfig(configs, status.actionHistoryStatus[x].eid);
                                             if (fields.name != "" && fields.imageUrl != "") {
-                                                if(status.actionHistoryStatus[x].eid.includes("badge") || status.actionHistoryStatus[x].eid.includes("Badge")) {
+                                                if (status.actionHistoryStatus[x].eid.includes("badge") || status.actionHistoryStatus[x].eid.includes("Badge") || status.actionHistoryStatus[x].eid.includes("stake") || status.actionHistoryStatus[x].eid.includes("Stake")) {
                                                     let mustHaveEntry = {
                                                         name: fields.name,
                                                         imageUrl: fields.imageUrl,
@@ -530,7 +549,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                                         let expected = (status.entitiesStatus[x].expectedValue).split(".")[0].toString();
                                         let fields = getFieldsOfConfig(configs, status.entitiesStatus[x].eid);
                                         if (fields.name != "" && fields.imageUrl != "") {
-                                            if(status.entitiesStatus[x].eid.includes("badge") || status.entitiesStatus[x].eid.includes("Badge")) {
+                                            if (status.entitiesStatus[x].eid.includes("badge") || status.entitiesStatus[x].eid.includes("Badge") || status.entitiesStatus[x].eid.includes("stake") || status.entitiesStatus[x].eid.includes("Stake")) {
                                                 let mustHaveEntry = {
                                                     name: fields.name,
                                                     imageUrl: fields.imageUrl,
@@ -552,7 +571,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                                         };
                                         fields = getFieldsOfConfig(configs, status.entitiesStatus[x].fieldName);
                                         if (fields.name != "" && fields.imageUrl != "") {
-                                            if(status.entitiesStatus[x].fieldName.includes("badge") || status.entitiesStatus[x].fieldName.includes("Badge")) {
+                                            if (status.entitiesStatus[x].fieldName.includes("badge") || status.entitiesStatus[x].fieldName.includes("Badge") || status.entitiesStatus[x].fieldName.includes("stake") || status.entitiesStatus[x].fieldName.includes("Stake")) {
                                                 let mustHaveEntry = {
                                                     name: fields.name,
                                                     imageUrl: fields.imageUrl,
@@ -584,7 +603,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                                 if (nftCons?.length) {
                                     for (let f = 0; f < nftCons.length; f += 1) {
                                         if (isHoldNft(nftCons[f]['nftConstraintType'])) {
-                                            let nftActor = await useExtClient(nftCons[f].canister);
+                                            let nftActor = await useExtClient(nftCons[f].canister, session?.identity);
                                             registries.push(nftActor.actor[nftActor.methods.getRegistry]());
                                         }
 
@@ -635,7 +654,7 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                                     entry.type = "Incomplete"
                                 }
 
-                            } 
+                            }
                             else { // if actionConstraints not present
                                 entry.type = "Completed";
                             };
@@ -646,11 +665,12 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                                 for (let f = 0; f < outcomes.length; f += 1) {
                                     let possible_outcome_type = outcomes[f]['possibleOutcomes'][0]['option'];
                                     if (isTransferIcrc(possible_outcome_type)) {
+                                        let token_config = getFieldsOfConfig(configs, possible_outcome_type.transferIcrc.canister);
                                         entry.rewards.push({
-                                            name: "BOOM",
-                                            imageUrl: "/boom-logo.png",
+                                            name: token_config.name,
+                                            imageUrl: token_config.imageUrl,
                                             value: (possible_outcome_type.transferIcrc.quantity).toString(),
-                                            description: "The BOOM token that powers the BOOM gaming ecosystem and can be traded on ICP DEXs."
+                                            description: token_config.description
                                         });
                                     };
                                     if (isUpdateEntity(possible_outcome_type)) {
@@ -679,7 +699,11 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                         let quest_fields: Field[] = getFieldsOfEntity(entities.ok, "quest_participants");
                         for (let field = 0; field < quest_fields.length; field += 1) {
                             if (quest_fields[field].fieldName == actions[k].aid) {
-                                user_principals = (quest_fields[field].fieldValue).split(",", 5);
+                                let x = (quest_fields[field].fieldValue).split(",", 5);
+                                let p_string = (quest_fields[field].fieldValue);
+                                if (x.length > 0) user_principals.push(p_string.substring(p_string.length - 63));
+                                if (x.length > 1) user_principals.push(p_string.substring(p_string.length - 127, p_string.length - 64));
+                                if (x.length > 2) user_principals.push(p_string.substring(p_string.length - 191, p_string.length - 128));
                             };
                         };
                         if (user_principals.length == 0) {
@@ -706,11 +730,6 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                 };
             };
             let final_response: GuildCard[] = [];
-            // for (let x = 0; x < response.length; x += 1) {
-            //     if(current_user_principal == "2vxsx-fae") {
-            //         response[x].type = "Incomplete";
-            //     };
-            // };
             for (let x = 0; x < response.length; x += 1) {
                 if (response[x].type == "Completed") {
                     final_response.push(response[x]);
@@ -726,13 +745,23 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
                     final_response.push(response[x]);
                 }
             };
+            let bgg_quests_type = getTypeFieldOfConfig(configs, "bgg_quests_type") as "transfer" | "burn";
             for (let x = 0; x < response.length; x += 1) {
                 if (response[x].type == "Claimed") {
                     final_response.push(response[x]);
                 }
+                response[x].quest_type = bgg_quests_type;
             };
-            console.log(final_response);
-            return final_response;
+            let sorted_final_response: GuildCard[] = [];
+            let sorting_kinds: String[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Gaming", "Social"];
+            for(let i = 0; i < sorting_kinds.length; i += 1) {
+                for(let j = 0; j < final_response.length; j += 1) {
+                    if(final_response[j].kind == sorting_kinds[i]) {
+                        sorted_final_response.push(final_response[j]);
+                    }
+                };
+            };
+            return sorted_final_response;
         },
     });
 };
@@ -740,26 +769,24 @@ export const useGetAllQuestsInfo = (): UseQueryResult<GuildCard[]> => {
 export const useGetUserProfileDetail = (): UseQueryResult<UserProfile> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.profile],
+        queryKey: [queryKeys.profile, session],
         queryFn: async () => {
-            let current_user_principal = ((session?.identity?.getPrincipal())?.toString() != undefined) ? (session?.identity?.getPrincipal())?.toString() : "";
+            let current_user_principal = ((session?.identity?.getPrincipal())?.toString() != undefined) ? (session?.identity?.getPrincipal())?.toString() : "2vxsx-fae";
             let response: UserProfile = {
                 uid: current_user_principal ? current_user_principal : "",
                 username: current_user_principal ? (current_user_principal).substring(0, 10) + "..." : "",
                 xp: "0",
                 image: "/usericon.png"
             };
-            const { actor, methods } = await useGamingGuildsWorldNodeClient();
-            const worldHub = await useWorldHubClient();
+            const { actor, methods } = await useGamingGuildsWorldNodeClient(session?.identity);
+            const worldHub = await useWorldHubClient(session?.identity);
             let UserEntity: Result_5 = { ok: [] };
-            let entities: Result_5 = { ok: [] };
             let profile: { uid: string; username: string; image: string; } = { uid: "", username: "", image: "" };
             await Promise.all(
-                [actor[methods.getSpecificUserEntities](gamingGuildsCanisterId, gamingGuildsCanisterId, [current_user_principal]) as Promise<Result_5>, worldHub.actor[worldHub.methods.getUserProfile]({ uid: current_user_principal }) as Promise<{ uid: string; username: string; image: string; }>, actor[methods.getAllUserEntities](gamingGuildsCanisterId, gamingGuildsCanisterId, []) as Promise<Result_5>]
+                [actor[methods.getSpecificUserEntities](gamingGuildsCanisterId, gamingGuildsCanisterId, [current_user_principal]) as Promise<Result_5>, worldHub.actor[worldHub.methods.getUserProfile]({ uid: current_user_principal }) as Promise<{ uid: string; username: string; image: string; }>]
             ).then((results) => {
                 UserEntity = results[0];
                 profile = results[1];
-                entities = results[2];
             });
             if (isResult_5Ok(UserEntity)) {
                 let fields = UserEntity.ok[0].fields;
@@ -769,19 +796,7 @@ export const useGetUserProfileDetail = (): UseQueryResult<UserProfile> => {
                     }
                 };
             } else {
-                let userIsMember = false;
-                for (let i = 0; i < entities.ok.length; i += 1) {
-                    if (entities.ok[i].eid == current_user_principal) {
-                        userIsMember = true;
-                    }
-                };
-                if (!userIsMember) {
-                    let guildCanister = await useGamingGuildsClient();
-                    let res = await guildCanister.actor[guildCanister.methods.processAction]({
-                        fields: [],
-                        actionId: "create_profile"
-                    });
-                }
+                response.xp = "0";
             };
             response = {
                 uid: profile.uid,
@@ -803,13 +818,12 @@ export const getTokenSymbol = (canisterId?: string) => {
     return "";
 };
 
-
 export const useGetTokensInfo = (): UseQueryResult<Profile> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.wallet],
+        queryKey: [queryKeys.wallet, session],
         queryFn: async () => {
-            const { actor, methods } = await useWorldHubClient();
+            const { actor, methods } = await useWorldHubClient(session?.identity);
             let res: Profile = {
                 principal: (session!.address) ? (session!.address) : "",
                 username: "",
@@ -818,7 +832,7 @@ export const useGetTokensInfo = (): UseQueryResult<Profile> => {
             };
             let user_token_balances = [];
             for (let i = 0; i < Tokens.tokens.length; i += 1) {
-                const icrc_ledger = await useICRCLedgerClient(Tokens.tokens[i].ledger);
+                const icrc_ledger = await useICRCLedgerClient(Tokens.tokens[i].ledger, session?.identity);
                 user_token_balances.push(icrc_ledger.actor[icrc_ledger.methods.icrc1_balance_of]({
                     owner: Principal.fromText(res.principal),
                     subaccount: [],
@@ -869,12 +883,15 @@ const getTokenIdentifier = (canister: string, index: number) => {
 export const useGetUserNftsInfo = (): UseQueryResult<UserNftInfo[]> => {
     const { session } = useAuthContext();
     return useQuery({
-        queryKey: [queryKeys.user_nfts],
+        queryKey: [queryKeys.user_nfts, session],
         queryFn: async () => {
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
+            let current_user_principal = (session?.identity?.getPrincipal()) ? ((session?.identity?.getPrincipal()).toString()) : "2vxsx-fae";
             let res: UserNftInfo[] = [];
             let registries = [];
+            let stakedRegistries: [[string, EXTStake]] = await actor[methods.getUserExtStakesInfo](current_user_principal) as [[string, EXTStake]];
             for (let i = 0; i < Nfts.nfts.length; i += 1) {
-                const nft_canister = await useExtClient(Nfts.nfts[i].canister);
+                const nft_canister = await useExtClient(Nfts.nfts[i].canister, session?.identity);
                 registries.push(nft_canister.actor[nft_canister.methods.getRegistry]());
             };
             await Promise.all(registries).then(
@@ -887,21 +904,42 @@ export const useGetUserNftsInfo = (): UseQueryResult<UserNftInfo[]> => {
                             balance: "0",
                             logo: Nfts.nfts[k].logo,
                             url: Nfts.nfts[k].url,
-                            nfts: []
+                            stakedNfts: [],
+                            unstakedNfts: [],
+                            dissolvedNfts: []
                         };
                         let _nfts = [];
+                        let _stakedNfts = [];
+                        let _dissolvedNfts = [];
                         for (let j = 0; j < _registries[k].length; j++) {
                             if (AccountIdentifier.fromPrincipal({
                                 principal: Principal.fromText((session?.address) ? (session.address) : ""),
                                 subAccount: undefined
                             }).toHex() == _registries[k][j][1]) {
-                                _nfts.push(getTokenIdentifier(Nfts.nfts[k].canister, _registries[k][j][0]));
+                                _nfts.push([getTokenIdentifier(Nfts.nfts[k].canister, _registries[k][j][0]), _registries[k][j][0]]);
                             };
                         };
                         if (_nfts.length > 0) {
                             entry.balance = _nfts.length.toString();
-                            entry.nfts = _nfts;
+                            entry.unstakedNfts = _nfts as [[string, Number]];
                         };
+                        for (let j = 0; j < stakedRegistries.length; j += 1) {
+                            let r = stakedRegistries[j][0].split("|");
+                            let collectionCanisterId = r[0];
+                            let tokenIndex = r[1];
+                            if (collectionCanisterId == Nfts.nfts[k].canister && stakedRegistries[j][1].dissolvedAt == BigInt(0)) {
+                                _stakedNfts.push([getTokenIdentifier(Nfts.nfts[k].canister, Number(tokenIndex)), Number(tokenIndex)]);
+                            } else if (collectionCanisterId == Nfts.nfts[k].canister && stakedRegistries[j][1].dissolvedAt != BigInt(0)) {
+                                let delay = 86400000; // 24hrs - ms
+                                let dissolveAt = Number(stakedRegistries[j][1].dissolvedAt / BigInt(1000000));
+                                let current = Date.now();
+                                let remained = Math.max(Math.floor((delay + dissolveAt - current)), 0);
+                                let time_remained = (remained > 0) ? String(msToTime(remained)) : "0";
+                                _dissolvedNfts.push([getTokenIdentifier(Nfts.nfts[k].canister, Number(tokenIndex)), Number(tokenIndex), time_remained]);
+                            }
+                        }
+                        entry.stakedNfts = _stakedNfts as [[string, Number]];
+                        entry.dissolvedNfts = _dissolvedNfts as [[string, Number, string]];
                         res.push(entry);
                     };
                     return _registries;
@@ -912,6 +950,161 @@ export const useGetUserNftsInfo = (): UseQueryResult<UserNftInfo[]> => {
                 }
             );
             return res;
+        },
+    });
+};
+
+export const useStakeNft = () => {
+    const { t } = useTranslation();
+    const queryClient = useQueryClient();
+    const { session } = useAuthContext();
+    return useMutation({
+        mutationFn: async ({
+            collectionCanisterId,
+            index,
+            id
+        }: {
+            collectionCanisterId: string,
+            index: Number,
+            id: string
+        }) => {
+            try {
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
+                const current_user_principal = (session?.address) ? (session?.address) : "";
+
+                const extCanister = await useExtClient(collectionCanisterId, session?.identity);
+                let req = {
+                    to: {
+                        principal: Principal.fromText(gamingGuildsCanisterId)
+                    },
+                    token: id,
+                    notify: false,
+                    from: {
+                        principal: Principal.fromText(current_user_principal),
+                    },
+                    memo: [],
+                    subaccount: [],
+                    amount: 1,
+                };
+                let transfer_res = await extCanister.actor[extCanister.methods.transfer](req) as {
+                    ok: string,
+                    err: string
+                };
+                if (transfer_res.ok == undefined) {
+                    toast.error("some error occured while transferring your NFT to BOOM Gaming Guild for staking, You can still manually transfer your NFT and then Stake it here otherwise contact dev team in discord.");
+                } else {
+                    toast.success("NFT transferred successfully, do not close before it get staked!");
+                }
+                let res = await actor[methods.stakeExtNft](index, gamingGuildsCanisterId, current_user_principal, collectionCanisterId) as {
+                    ok: string,
+                    err: string
+                };
+                if (res.err != undefined) {
+                    toast.error(res.err);
+                    throw res.err;
+                } else {
+                    toast.success(res.ok);
+                }
+            } catch (error) {
+                if (error instanceof Error) {
+                    throw error.message;
+                }
+                throw serverErrorMsg;
+            }
+        },
+        onError: () => {
+            queryClient.refetchQueries({ queryKey: [queryKeys.user_nfts] });
+            closeToast();
+        },
+        onSuccess: () => {
+            queryClient.refetchQueries({ queryKey: [queryKeys.user_nfts] });
+            closeToast();
+        },
+    });
+};
+
+export const useDissolveNft = () => {
+    const { t } = useTranslation();
+    const queryClient = useQueryClient();
+    const { session } = useAuthContext();
+    return useMutation({
+        mutationFn: async ({
+            collectionCanisterId,
+            index,
+        }: {
+            collectionCanisterId: string,
+            index: Number,
+        }) => {
+            try {
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
+                const current_user_principal = (session?.address) ? (session?.address) : "";
+                let res = await actor[methods.dissolveExtNft](collectionCanisterId, index) as {
+                    ok: string,
+                    err: string
+                };
+                if (res.err != undefined) {
+                    toast.error(res.err);
+                    throw res.err;
+                } else {
+                    toast.success(res.ok);
+                }
+            } catch (error) {
+                if (error instanceof Error) {
+                    throw error.message;
+                }
+                throw serverErrorMsg;
+            }
+        },
+        onError: () => {
+            queryClient.refetchQueries({ queryKey: [queryKeys.user_nfts] });
+            closeToast();
+        },
+        onSuccess: () => {
+            queryClient.refetchQueries({ queryKey: [queryKeys.user_nfts] });
+            closeToast();
+        },
+    });
+};
+
+export const useDisburseNft = () => {
+    const { t } = useTranslation();
+    const queryClient = useQueryClient();
+    const { session } = useAuthContext();
+    return useMutation({
+        mutationFn: async ({
+            collectionCanisterId,
+            index,
+        }: {
+            collectionCanisterId: string,
+            index: Number,
+        }) => {
+            try {
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
+                const current_user_principal = (session?.address) ? (session?.address) : "";
+                let res = await actor[methods.disburseExtNft](collectionCanisterId, index) as {
+                    ok: string,
+                    err: string
+                };
+                if (res.err != undefined) {
+                    toast.error(res.err);
+                    throw res.err;
+                } else {
+                    toast.success(res.ok);
+                }
+            } catch (error) {
+                if (error instanceof Error) {
+                    throw error.message;
+                }
+                throw serverErrorMsg;
+            }
+        },
+        onError: () => {
+            queryClient.refetchQueries({ queryKey: [queryKeys.user_nfts] });
+            closeToast();
+        },
+        onSuccess: () => {
+            queryClient.refetchQueries({ queryKey: [queryKeys.user_nfts] });
+            closeToast();
         },
     });
 };
@@ -931,7 +1124,7 @@ export const useNftTransfer = () => {
             tokenid?: string;
         }) => {
             try {
-                const { actor, methods } = await useExtClient((canisterId != undefined) ? canisterId : "");
+                const { actor, methods } = await useExtClient((canisterId != undefined) ? canisterId : "", session?.identity);
                 const current_user_principal = (session?.address) ? (session?.address) : "";
                 let req = {
                     to: {
@@ -971,6 +1164,7 @@ export const useNftTransfer = () => {
 export const useIcrcTransfer = () => {
     const { t } = useTranslation();
     const queryClient = useQueryClient();
+    const { session } = useAuthContext();
     return useMutation({
         mutationFn: async ({
             principal,
@@ -982,7 +1176,7 @@ export const useIcrcTransfer = () => {
             canisterId?: string;
         }) => {
             try {
-                const { actor, methods } = await useICRCLedgerClient((canisterId != undefined) ? canisterId : "");
+                const { actor, methods } = await useICRCLedgerClient((canisterId != undefined) ? canisterId : "", session?.identity);
                 let fee = 0;
                 for (let i = 0; i < Tokens.tokens.length; i += 1) {
                     if (Tokens.tokens[i].ledger == canisterId) {
@@ -1047,8 +1241,8 @@ export const useUpdateProfileImage = () => {
             image: string
         }) => {
             try {
-                const { actor, methods } = await useWorldHubClient();
-                const guildCanister = await useGamingGuildsClient();
+                const { actor, methods } = await useWorldHubClient(session?.identity);
+                const guildCanister = await useGamingGuildsClient(session?.identity);
                 let current_user_principal = session?.address;
                 let res = await actor[methods.uploadProfilePicture]({ uid: current_user_principal, image: image });
                 let processActionResponse = await guildCanister.actor[guildCanister.methods.processActionAwait]({
@@ -1100,14 +1294,14 @@ export const useUpdateProfileUsername = () => {
             username: string
         }) => {
             try {
-                const { actor, methods } = await useWorldHubClient();
+                const { actor, methods } = await useWorldHubClient(session?.identity);
                 let current_user_principal = session?.address;
                 if (checkUsernameRegex(username) == false) {
                     toast.error("Username should be less than 15 characters and should not contain whiteSpaces. Try again!");
                     closeToast();
                     throw ("");
                 };
-                const guildCanister = await useGamingGuildsClient();
+                const guildCanister = await useGamingGuildsClient(session?.identity);
                 let res = await actor[methods.setUsername](current_user_principal, username) as { ok: string | undefined, err: string | undefined };
                 if (res.ok == undefined) {
                     toast.error("Username not available, try different username.");
@@ -1141,3 +1335,423 @@ export const useUpdateProfileUsername = () => {
         },
     });
 };
+
+export const useEliteStakeBoomTokens = () => {
+    const { t } = useTranslation();
+    const queryClient = useQueryClient();
+    const { session } = useAuthContext();
+    return useMutation({
+        mutationFn: async ({
+            balance
+        }: {
+            balance: BigInt
+        }) => {
+            try {
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
+                const swap = await useSwapCanisterClient(session?.identity);
+                const boom_ledger = await useBoomLedgerClient(session?.identity);
+                let amount_e8s: BigInt = 8000000000000n;
+                let userStakeTier = await actor[methods.getUserBoomStakeTier](session?.address || "") as { ok: string | undefined, err: string | undefined };
+                if(userStakeTier.ok != undefined && userStakeTier.ok == "PRO") {
+                    amount_e8s = 4000000000000n;
+                }
+                if (balance < amount_e8s) {
+                    toast.error("Insufficient balance to become ELITE BOOM Staker.");
+                    closeToast();
+                    throw ("");
+                };
+                let req = {
+                    to: {
+                        owner: Principal.fromText(gamingGuildsCanisterId),
+                        subaccount: [],
+                    },
+                    fee: [100000],
+                    memo: [],
+                    from_subaccount: [],
+                    created_at_time: [],
+                    amount: amount_e8s,
+                };
+                let res = await boom_ledger.actor[boom_ledger.methods.icrc1_transfer](req) as {
+                    Ok: number | undefined, Err: {
+                        InsufficientFunds: {} | undefined
+                    } | undefined
+                };
+                if (res.Ok == undefined) {
+                    if (res.Err?.InsufficientFunds == undefined) {
+                        toast.error("ICRC1 Transfer error. Contact dev team in discord.");
+                        closeToast();
+                    } else {
+                        toast.error("Insufficient funds. Contact dev team in discord.");
+                        closeToast();
+                    }
+                    throw (res.Err);
+                } else {
+                    let blockIndex = res.Ok;
+                    let stakeKind: { 'pro': null } | { 'elite': null } = { 'elite': null };
+                    let res2 = await actor[methods.stakeBoomTokens](blockIndex, gamingGuildsCanisterId, session?.address, amount_e8s, stakeKind) as {
+                        ok: string | undefined,
+                        err: string | undefined
+                    };
+                    if (res2.ok == undefined) {
+                        toast.error(res2.err ? res2.err : "some error occoured in staking $BOOM, contact dev team in discord.");
+                        closeToast();
+                        throw (res2.err ? res2.err : "");
+                    } else {
+                        return res2;
+                    }
+                };
+            } catch (error) {
+                if (error instanceof Error) {
+                    throw error.message;
+                }
+                throw serverErrorMsg;
+            }
+        },
+        onError: () => {
+        },
+        onSuccess: () => {
+            toast.success(t("wallet.tab_1.staking.success"));
+            queryClient.refetchQueries({ queryKey: [queryKeys.wallet] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.stake_info] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.stake_tier] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.participation_eligibility] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.participant_details] });
+            closeToast();
+        },
+    });
+};
+
+export const useProStakeBoomTokens = () => {
+    const { t } = useTranslation();
+    const queryClient = useQueryClient();
+    const { session } = useAuthContext();
+    return useMutation({
+        mutationFn: async ({
+            balance
+        }: {
+            balance: BigInt
+        }) => {
+            try {
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
+                const boom_ledger = await useBoomLedgerClient(session?.identity);
+                let amount_e8s: BigInt = 4000000000000n;
+                if (balance < amount_e8s) {
+                    toast.error("Insufficient balance to become PRO BOOM Staker.");
+                    closeToast();
+                    throw ("");
+                };
+                let req = {
+                    to: {
+                        owner: Principal.fromText(gamingGuildsCanisterId),
+                        subaccount: [],
+                    },
+                    fee: [100000],
+                    memo: [],
+                    from_subaccount: [],
+                    created_at_time: [],
+                    amount: amount_e8s,
+                };
+                let res = await boom_ledger.actor[boom_ledger.methods.icrc1_transfer](req) as {
+                    Ok: number | undefined, Err: {
+                        InsufficientFunds: {} | undefined
+                    } | undefined
+                };
+                if (res.Ok == undefined) {
+                    if (res.Err?.InsufficientFunds == undefined) {
+                        toast.error("ICRC1 Transfer error. Contact dev team in discord.");
+                        closeToast();
+                    } else {
+                        toast.error("Insufficient funds. Contact dev team in discord.");
+                        closeToast();
+                    }
+                    throw (res.Err);
+                } else {
+                    let blockIndex = res.Ok;
+                    let stakeKind: { 'pro': null } | { 'elite': null } = { 'pro': null };
+                    let res2 = await actor[methods.stakeBoomTokens](blockIndex, gamingGuildsCanisterId, session?.address, amount_e8s, stakeKind) as {
+                        ok: string | undefined,
+                        err: string | undefined
+                    };
+                    if (res2.ok == undefined) {
+                        toast.error(res2.err ? res2.err : "some error occoured in staking $BOOM, contact dev team in discord.");
+                        closeToast();
+                        throw (res2.err ? res2.err : "");
+                    } else {
+                        return res2;
+                    }
+                };
+            } catch (error) {
+                if (error instanceof Error) {
+                    throw error.message;
+                }
+                throw serverErrorMsg;
+            }
+        },
+        onError: () => {
+        },
+        onSuccess: () => {
+            toast.success(t("wallet.tab_1.staking.success"));
+            queryClient.refetchQueries({ queryKey: [queryKeys.wallet] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.stake_info] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.stake_tier] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.participation_eligibility] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.participant_details] });
+            closeToast();
+        },
+    });
+};
+
+export const useGetBoomStakeInfo = (): UseQueryResult<ICRCStake> => {
+    const { session } = useAuthContext();
+    return useQuery({
+        queryKey: [queryKeys.stake_info, session],
+        queryFn: async () => {
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
+            let res = await actor[methods.getUserBoomStakeInfo](session?.address || "") as {
+                ok: undefined | ICRCStake,
+                err: undefined | string
+            };
+            if (res.ok == undefined) {
+                return {
+                    'staker': session?.address,
+                    'dissolvedAt': 0,
+                    'stakedAt': 0,
+                    'kind': {},
+                    'tokenCanisterId': "",
+                    'amount': 0,
+                };
+            } else {
+                return res.ok;
+            }
+        },
+    });
+};
+
+export const useGetBoomStakeTier = (): UseQueryResult<string> => {
+    const { session } = useAuthContext();
+    return useQuery({
+        queryKey: [queryKeys.stake_tier, session],
+        queryFn: async () => {
+            const { actor, methods } = await useGamingGuildsClient(session?.identity);
+            let res = await actor[methods.getUserBoomStakeTier](session?.address || "") as {
+                ok: undefined | string,
+                err: undefined | string
+            };
+            if(res.ok != undefined) {
+                return res.ok;
+            } else {
+                return "";
+            }
+        },
+    });
+};
+
+export const useDissolveBoomStakes = () => {
+    const { t } = useTranslation();
+    const queryClient = useQueryClient();
+    const { session } = useAuthContext();
+    return useMutation({
+        mutationFn: async () => {
+            try {
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
+                let res = await actor[methods.dissolveBoomStake]() as {
+                    ok : string | undefined,
+                    err : string | undefined
+                };
+                if(res.ok == undefined) {
+                    toast.error((res.err != undefined) ? res.err : "some error occured on dissolving your stake, contact dev team in discord.");
+                    throw ("");
+                } else {
+                    toast.success(res.ok);
+                    closeToast();
+                };
+            } catch (error) {
+                if (error instanceof Error) {
+                    throw error.message;
+                }
+                throw serverErrorMsg;
+            }
+        },
+        onError: () => {
+        },
+        onSuccess: () => {
+            queryClient.refetchQueries({ queryKey: [queryKeys.wallet] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.stake_info] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.stake_tier] });
+            closeToast();
+        },
+    });
+};
+
+export const useDisburseBoomStakes = () => {
+    const { t } = useTranslation();
+    const queryClient = useQueryClient();
+    const { session } = useAuthContext();
+    return useMutation({
+        mutationFn: async () => {
+            try {
+                const { actor, methods } = await useGamingGuildsClient(session?.identity);
+                let res = await actor[methods.disburseBOOMStake]() as {
+                    ok : string | undefined,
+                    err : string | undefined
+                };
+                if(res.ok == undefined) {
+                    toast.error((res.err != undefined) ? res.err : "some error occured on disbursing your staked tokens to your account, contact dev team in discord.");
+                    throw ("");
+                } else {
+                    toast.success(res.ok);
+                    closeToast();
+                };
+            } catch (error) {
+                if (error instanceof Error) {
+                    throw error.message;
+                }
+                throw serverErrorMsg;
+            }
+        },
+        onError: () => {
+        },
+        onSuccess: () => {
+            queryClient.refetchQueries({ queryKey: [queryKeys.wallet] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.stake_info] });
+            queryClient.refetchQueries({ queryKey: [queryKeys.stake_tier] });
+            closeToast();
+        },
+    });
+};
+
+export const useGetWhitelistDetails = (): UseQueryResult<WhitelistDetails> => {
+    const { session } = useAuthContext();
+    return useQuery({
+        queryKey: [queryKeys.whitelist_details],
+        queryFn: async () => {
+            const { actor, methods } = await useSwapCanisterClient(session?.identity);
+            let tokensInfoRes = await actor[methods.getAllTokensInfo]() as {
+                ok: TokensInfo
+            };
+            var res: WhitelistDetails = { elite: false, pro: false, public: false };
+            if (tokensInfoRes.ok) {
+                let tokensInfo = tokensInfoRes.ok;
+                for (let i = 0; i < tokensInfo.active.length; i += 1) {
+                    let current_token_info = tokensInfo.active[i];
+                    let swap_time_seconds = current_token_info.token_swap_configs.swap_start_timestamp_seconds;
+                    let current_time_seconds = BigInt(Math.floor(Date.now() / 1000));
+                    if (current_time_seconds >= swap_time_seconds) {
+                        res = {
+                            elite: true,
+                            pro: true,
+                            public: true
+                        }
+                    } else if (current_time_seconds + 86400n >= swap_time_seconds) {
+                        res = {
+                            elite: true,
+                            pro: true,
+                            public: false
+                        }
+                    } else if (current_time_seconds + 172800n >= swap_time_seconds) {
+                        res = {
+                            elite: true,
+                            pro: false,
+                            public: false
+                        }
+                    }
+                }
+            };
+            return res;
+        },
+    });
+};
+
+export const useGetParticipationEligibility = (): UseQueryResult<boolean> => {
+    const { session } = useAuthContext();
+    return useQuery({
+        queryKey: [queryKeys.participation_eligibility, session],
+        queryFn: async () => {
+            const { actor, methods } = await useSwapCanisterClient(session?.identity);
+            const gamingGuild = await useGamingGuildsClient(session?.identity);
+            let tokensInfoRes: { ok: TokensInfo } = {
+                ok: {
+                    active: [],
+                    inactive: [],
+                    upcoming: []
+                }
+            };
+            let userStakeTier: string = "";
+            await Promise.all([actor[methods.getAllTokensInfo]() as Promise<{ ok: TokensInfo }>, gamingGuild.actor[gamingGuild.methods.getUserBoomStakeTier](session?.address || "") as Promise<{ ok: string | undefined, err: string | undefined }>]).then((res) => {
+                tokensInfoRes = res[0];
+                if (res[1].ok != undefined) {
+                    userStakeTier = res[1].ok;
+                } else {
+                    userStakeTier = "PUBLIC";
+                }
+            });
+            var res: WhitelistDetails = { elite: false, pro: false, public: false };
+            if (tokensInfoRes?.ok) {
+                let tokensInfo = tokensInfoRes?.ok;
+                for (let i = 0; i < tokensInfo.active.length; i += 1) {
+                    let current_token_info = tokensInfo.active[i];
+                    let swap_time_seconds = current_token_info.token_swap_configs.swap_start_timestamp_seconds;
+                    let current_time_seconds = BigInt(Math.floor(Date.now() / 1000));
+                    if (current_time_seconds >= swap_time_seconds) {
+                        res = {
+                            elite: true,
+                            pro: true,
+                            public: true
+                        }
+                    } else if (current_time_seconds + 86400n >= swap_time_seconds) {
+                        res = {
+                            elite: true,
+                            pro: true,
+                            public: false
+                        }
+                    } else if (current_time_seconds + 172800n >= swap_time_seconds) {
+                        res = {
+                            elite: true,
+                            pro: false,
+                            public: false
+                        }
+                    }
+                }
+            };
+            let finalRes = false;
+            if (userStakeTier == "ELITE" && res.elite) {
+                finalRes = true;
+            } else if (userStakeTier == "PRO" && res.pro) {
+                finalRes = true
+            } else if (userStakeTier == "PUBLIC" && res.public) {
+                finalRes = true;
+            }
+            return finalRes;
+        },
+    });
+};
+
+export const useGetParticipationDetails = (canisterId: string): UseQueryResult<[String, String]> => {
+    const { session } = useAuthContext();
+    return useQuery({
+        queryKey: [queryKeys.participant_details, canisterId, session],
+        queryFn: async () => {
+            const { actor, methods } = await useSwapCanisterClient(session?.identity);
+            let finalRes = ["", ""];
+            await Promise.all([actor[methods.getParticipationDetails]({ tokenCanisterId: canisterId, participantId: (session) ? session.address : "2vxsx-fae" }) as Promise<{ ok: ParticipantDetails }>,
+            actor[methods.getTokenSwapType](canisterId) as Promise<string>]).then((res) => {
+                let details = res[0] as { ok: ParticipantDetails | undefined, err: undefined | string };
+                let swapType = res[1];
+                finalRes[1] = (swapType == "BOOM") ? "boom" : "icp";
+                if (details.ok == undefined) {
+                    finalRes[0] = "0";
+                } else {
+                    if (swapType == "ICP") {
+                        let amt = Number(details.ok.icp_e8s * 100000000n / 100000000n) / 100000000;
+                        finalRes[0] = String(amt);
+                    } else {
+                        let amt = Number(details.ok.boom_e8s * 100000000n / 100000000n) / 100000000;
+                        finalRes[0] = String(amt);
+                    }
+                }
+            })
+            return finalRes;
+        },
+    });
+};
+

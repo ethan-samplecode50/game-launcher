@@ -32,9 +32,11 @@ const Members = () => {
                         onChange={(event) => { setLeaderboard(event.target.value); }}
                         className="w-60 p-2 cursor-pointer" name="leaderboard" id="leaderboard">
                         <option value="boom_leaderboard">BOOM DAO</option>
+                        <option value="diggy_leaderboard">DIGGY</option>
                         <option value="paws_airdrop_pts_leaderboard">PAWS ARENA</option>
-                        <option value="elementum_airdrop_pts_leaderboard">ELEMENTUM</option>
+                        {/* <option value="elementum_airdrop_pts_leaderboard">ELEMENTUM</option> */}
                         <option value="plethora_airdrop_pts_leaderboard">PLETHORA</option>
+                        {/* <option value="toyoworld_airdrop_pts_leaderboard">TOYOWORLD</option> */}
                     </select>
                     </div>
                 </div>
@@ -46,8 +48,10 @@ const Members = () => {
             <div className="w-full flex justify-around">
                 <p className="w-20 text-xl">Rank</p>
                 <p className="w-72 text-xl">User</p>
-                { (leaderboard == "boom_leaderboard") ? <p className="w-40 text-xl">Guild XP</p> : <></> }
-                { (leaderboard == "boom_leaderboard") ? <p className="w-44 text-xl">Rewards</p> : <p className="w-44 text-xl">Airdrop Points</p> }
+                { (leaderboard == "boom_leaderboard") ? <p className="w-40 text-xl">XP</p> : <></> }
+                { (leaderboard == "boom_leaderboard") ? <p className="w-44 text-xl">Rewards</p> :
+                    (leaderboard.includes("airdrop_pts_leaderboard")) ? <p className="w-44 text-xl">Airdrop Points</p> : 
+                    <p className="w-44 text-xl">{`$` + (leaderboard.substring(0, leaderboard.length - 12).toUpperCase())}</p> }
                 <p className="w-40 text-xl">Join Date</p>
             </div>
             {/* <Space/> */}
@@ -72,7 +76,7 @@ const Members = () => {
                                                 (leaderboard == "boom_leaderboard") ? <p className="w-40 font-light pl-1 pt-2">{guilds}</p> : <></>
                                             }
                                             {
-                                                (leaderboard == "boom_leaderboard") ? <p className="w-44 font-light pl-1 pt-2">{reward} BOOM</p> : <p className="w-44 font-light pl-1 pt-2">{reward} Pts</p>
+                                                (leaderboard == "boom_leaderboard") ? <p className="w-44 font-light pl-1 pt-2">{reward} BOOM</p> : <p className="w-44 font-light pl-1 pt-2">{reward} {(leaderboard.includes("airdrop_pts_leaderboard")) ? "Pts" : "Tokens"}</p>
                                             }
                                             <p className="w-40 font-light pl-1 pt-2">{joinDate}</p>
                                         </div>

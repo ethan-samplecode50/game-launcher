@@ -27,7 +27,7 @@ const EditUsername = () => {
     },
     resolver: zodResolver(scheme),
   });
-  const { mutate: details, isLoading: isLoading } = useUpdateProfileUsername();
+  const { mutate: details, isPending: isLoading } = useUpdateProfileUsername();
 
   const onSubmit = (values: Data) =>
     details(

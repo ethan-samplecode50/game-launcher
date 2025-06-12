@@ -43,8 +43,8 @@ const ManageAdmin = () => {
     resolver: zodResolver(scheme),
   });
 
-  const { mutate: addAdmin, isLoading: isLoadingAddAdmin } = useAddAdmin();
-  const { mutate: removeAdmin, isLoading: isLoadingRemoveAdmin } =
+  const { mutate: addAdmin, isPending: isLoadingAddAdmin } = useAddAdmin();
+  const { mutate: removeAdmin, isPending: isLoadingRemoveAdmin } =
     useRemoveAdmin();
 
   const onAddAdmin = (values: Data) =>

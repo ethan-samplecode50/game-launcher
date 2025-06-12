@@ -1,4 +1,4 @@
-import { Actor } from "@dfinity/agent";
+import { Actor, HttpAgent, Identity } from "@dfinity/agent";
 import { getAgent, getAuthClient, getNfid } from "@/utils";
 // @ts-ignore
 import { idlFactory as AssetFactory } from "../dids/asset.did.js";
@@ -30,22 +30,27 @@ import { idlFactory as GamingGuildsFactory } from "../dids/gaming_guilds.did.js"
 import { idlFactory as BOOMLedgerFactory } from "../dids/boom_ledger.did.js"
 // @ts-ignore
 import { idlFactory as GamingGuildsWorldNodeFactory } from "../dids/gaming_guilds_worldnode.did.js";
+// @ts-ignore
+import { idlFactory as SwapCanisterFactory } from "../dids/swap.did.js";
+// @ts-ignore 
+import { IdentityKitProvider, useAuth, useIdentity, useAgent } from "@nfid/identitykit/react";
 
-const ledger_canisterId = "ryjl3-tyaaa-aaaaa-aaaba-cai";
+export const ledger_canisterId = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 const managenemt_canisterId = "aaaaa-aa";
 const ext_canisterId = "4qmvs-qyaaa-aaaal-ab2rq-cai";
-const boom_ledger_canisterId = "vtrom-gqaaa-aaaaq-aabia-cai";
+export const boom_ledger_canisterId = "vtrom-gqaaa-aaaaq-aabia-cai";
 
 //Staging
 
-// const games_canisterId = "ltwhn-5iaaa-aaaao-askdq-cai"; 
-// const minting_canisterId = "fbkar-zaaaa-aaaal-qbzca-cai"; 
-// const token_deployerId = "pffwa-eiaaa-aaaam-abn5a-cai"; 
-// const world_deployerId = "na2jz-uqaaa-aaaal-qbtfq-cai"; 
+// const games_canisterId = "ltwhn-5iaaa-aaaao-askdq-cai";
+// const minting_canisterId = "fbkar-zaaaa-aaaal-qbzca-cai";
+// const token_deployerId = "pffwa-eiaaa-aaaam-abn5a-cai";
+// const world_deployerId = "na2jz-uqaaa-aaaal-qbtfq-cai";
 // const worldHubCanisterId = "c5moj-piaaa-aaaal-qdhoq-cai";
 // const guildsVerifierCanisterId = "yv22q-myaaa-aaaal-adeuq-cai"
 // export const gamingGuildsCanisterId = "6ehny-oaaaa-aaaal-qclyq-cai";
 // const gamingGuildsWorldNodeCanisterId = "hiu7q-siaaa-aaaal-qdhqq-cai";
+// export const swapCanisterId = "w73yo-siaaa-aaaak-qib2q-cai";
 
 //Production
 
@@ -57,13 +62,22 @@ const worldHubCanisterId = "j362g-ziaaa-aaaap-abf6a-cai";
 const guildsVerifierCanisterId = "jvcsg-6aaaa-aaaan-qeqvq-cai"
 export const gamingGuildsCanisterId = "erej6-riaaa-aaaap-ab4ma-cai";
 const gamingGuildsWorldNodeCanisterId = "ewfpk-4qaaa-aaaap-ab4mq-cai";
+export const swapCanisterId = "d6dgo-aaaaa-aaaap-akpqq-cai";
+
+//Development
+
+// const games_canisterId = "6rvbl-uqaaa-aaaal-ab24a-cai"; 
+// const minting_canisterId = "j474s-uqaaa-aaaap-abf6q-cai"; 
+// const token_deployerId = "jv4xo-cyaaa-aaaap-abf7a-cai"; 
+// const world_deployerId = "js5r2-paaaa-aaaap-abf7q-cai"; 
+// const worldHubCanisterId = "j362g-ziaaa-aaaap-abf6a-cai";
+// const guildsVerifierCanisterId = "jvcsg-6aaaa-aaaan-qeqvq-cai"
+// export const gamingGuildsCanisterId = "7d6va-pyaaa-aaaap-ahdxa-cai";
+// const gamingGuildsWorldNodeCanisterId = "7e7tu-caaaa-aaaap-ahdxq-cai";
+// export const swapCanisterId = "d6dgo-aaaaa-aaaap-akpqq-cai";
 
 
-export const useWorldDeployerClient = async () => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
+export const useWorldDeployerClient = async (identity? : Identity) => {
   const agent = await getAgent(identity);
   return {
     actor: Actor.createActor(WorldDeployerFactory, {
@@ -81,7 +95,7 @@ export const useWorldDeployerClient = async () => {
       get_world_cover: "getWorldCover",
       get_current_world_version: "getWorldVersion",
       get_available_world_version: "getLatestWorldWasmVersion",
-      
+
       create_world: "createWorldCanister",
       update_world_cover: "updateWorldCover",
       cycleBalance: "cycleBalance",
@@ -94,11 +108,7 @@ export const useWorldDeployerClient = async () => {
   }
 };
 
-export const useWorldHubClient = async () => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
+export const useWorldHubClient = async (identity? : Identity) => {
   const agent = await getAgent(identity);
   return {
     actor: Actor.createActor(WorldHubFactory, {
@@ -113,16 +123,14 @@ export const useWorldHubClient = async () => {
       uploadProfilePicture: "uploadProfilePicture",
       getActionHistory: "getActionHistory",
       getActionHistoryComposite: "getActionHistoryComposite",
-      createNewUser: "createNewUser"
+      createNewUser: "createNewUser",
+      getUserTwitterDetails: "getUserTwitterDetails",
+      getUserDiscordDetails: "getUserDiscordDetails"
     }
   }
 };
 
-export const useWorldClient = async (canisterId : string) => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
+export const useWorldClient = async (canisterId: string, identity? : Identity) => {
   const agent = await getAgent(identity);
   return {
     actor: Actor.createActor(WorldFactory, {
@@ -144,14 +152,8 @@ export const useWorldClient = async (canisterId : string) => {
   }
 };
 
-export const useTokenDeployerClient = async () => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
-
+export const useTokenDeployerClient = async (identity? : Identity) => {
   const agent = await getAgent(identity);
-
   return {
     actor: Actor.createActor(TokenDeployerFactory, {
       agent,
@@ -172,14 +174,8 @@ export const useTokenDeployerClient = async () => {
   }
 }
 
-export const useTokenClient = async (token_canister_id : string) => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
-
+export const useTokenClient = async (token_canister_id: string, identity? : Identity) => {
   const agent = await getAgent(identity);
-
   return {
     actor: Actor.createActor(TokenFactory, {
       agent,
@@ -196,14 +192,8 @@ export const useTokenClient = async (token_canister_id : string) => {
   }
 }
 
-export const useGameClient = async () => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
-
+export const useGameClient = async (identity? : Identity) => {
   const agent = await getAgent(identity);
-
   return {
     actor: Actor.createActor(GamesDeployerFactory, {
       agent,
@@ -217,7 +207,7 @@ export const useGameClient = async () => {
       get_total_games: "get_total_games",
       get_total_visible_games: "get_total_visible_games",
       get_users_total_games: "get_users_total_games",
-      
+
       add_controller: "add_controller",
       remove_controller: "remove_controller",
 
@@ -230,14 +220,8 @@ export const useGameClient = async () => {
   };
 };
 
-export const useAssetClient = async (canister_id: string) => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
-
+export const useAssetClient = async (canister_id: string, identity? : Identity) => {
   const agent = await getAgent(identity);
-
   return {
     actor: Actor.createActor(AssetFactory, {
       agent,
@@ -252,14 +236,8 @@ export const useAssetClient = async (canister_id: string) => {
   };
 };
 
-export const useMintingDeployerClient = async () => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
-
+export const useMintingDeployerClient = async (identity? : Identity) => {
   const agent = await getAgent(identity);
-
   return {
     actor: Actor.createActor(MintingDeployerFactory, {
       agent,
@@ -283,31 +261,23 @@ export const useMintingDeployerClient = async () => {
   };
 };
 
-export const useLedgerClient = async () => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
-
+export const useLedgerClient = async (identity? : Identity) => {
   const agent = await getAgent(identity);
-
   return {
     actor: Actor.createActor(LedgerFactory, {
       agent,
       canisterId: ledger_canisterId,
     }),
-    methods: {},
+    methods: {
+      icrc1_balance_of: "icrc1_balance_of",
+      icrc1_transfer: "icrc1_transfer",
+      icrc1_fee: "icrc1_fee"
+    },
   };
 };
 
-export const useExtClient = async (canister_id?: string) => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
-
+export const useExtClient = async (canister_id?: string, identity? : Identity) => {
   const agent = await getAgent(identity);
-
   return {
     actor: Actor.createActor(ExtFactory, {
       agent,
@@ -324,14 +294,8 @@ export const useExtClient = async (canister_id?: string) => {
   };
 };
 
-export const useManagementClient = async () => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
-
+export const useManagementClient = async (identity? : Identity) => {
   const agent = await getAgent(identity);
-
   return {
     actor: Actor.createActor(ManagementFactory, {
       agent,
@@ -345,15 +309,8 @@ export const useManagementClient = async () => {
   };
 };
 
-
-export const useGuildsVerifierClient = async () => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
-
+export const useGuildsVerifierClient = async (identity? : Identity) => {
   const agent = await getAgent(identity);
-
   return {
     actor: Actor.createActor(GuildsVerifierFactory, {
       agent,
@@ -368,14 +325,8 @@ export const useGuildsVerifierClient = async () => {
   };
 };
 
-export const useGamingGuildsClient = async () => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
-
+export const useGamingGuildsClient = async (identity? : Identity) => {
   const agent = await getAgent(identity);
-
   return {
     actor: Actor.createActor(GamingGuildsFactory, {
       agent,
@@ -392,19 +343,24 @@ export const useGamingGuildsClient = async () => {
       validateConstraints: "validateConstraints",
       getAllUserActionStates: "getAllUserActionStates",
       getActionStatusComposite: "getActionStatusComposite",
-      getAllUserActionStatesComposite: "getAllUserActionStatesComposite"
+      getAllUserActionStatesComposite: "getAllUserActionStatesComposite",
+      getUserExtStakes: "getUserExtStakes",
+      getUserSpecificExtStakes: "getUserSpecificExtStakes",
+      stakeExtNft: "stakeExtNft",
+      getUserExtStakesInfo: "getUserExtStakesInfo",
+      disburseExtNft: "disburseExtNft",
+      dissolveExtNft: "dissolveExtNft",
+      stakeBoomTokens: "stakeBoomTokens",
+      dissolveBoomStake: "dissolveBoomStake",
+      disburseBOOMStake: "disburseBOOMStake",
+      getUserBoomStakeTier: "getUserBoomStakeTier",
+      getUserBoomStakeInfo: "getUserBoomStakeInfo"
     },
   };
 };
 
-export const useGamingGuildsWorldNodeClient = async () => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
-
+export const useGamingGuildsWorldNodeClient = async (identity? : Identity) => {
   const agent = await getAgent(identity);
-
   return {
     actor: Actor.createActor(GamingGuildsWorldNodeFactory, {
       agent,
@@ -422,31 +378,22 @@ export const useGamingGuildsWorldNodeClient = async () => {
   };
 };
 
-export const useBoomLedgerClient = async () => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
-
+export const useBoomLedgerClient = async (identity? : Identity) => {
   const agent = await getAgent(identity);
-
   return {
     actor: Actor.createActor(BOOMLedgerFactory, {
       agent,
       canisterId: boom_ledger_canisterId,
     }),
     methods: {
-      icrc1_balance_of: "icrc1_balance_of"
+      icrc1_balance_of: "icrc1_balance_of",
+      icrc1_fee: "icrc1_fee",
+      icrc1_transfer: "icrc1_transfer"
     },
   };
 };
 
-
-export const useICRCLedgerClient = async (canister_id: string) => {
-  // const authClient = await getAuthClient();
-  // const identity = authClient?.getIdentity();
-  const nfidClient = await getNfid();
-  const identity = nfidClient.getIdentity();
+export const useICRCLedgerClient = async (canister_id: string, identity? : Identity) => {
   const agent = await getAgent(identity);
   return {
     actor: Actor.createActor(BOOMLedgerFactory, {
@@ -457,6 +404,23 @@ export const useICRCLedgerClient = async (canister_id: string) => {
       icrc1_balance_of: "icrc1_balance_of",
       icrc1_transfer: "icrc1_transfer",
       icrc1_fee: "icrc1_fee"
+    },
+  };
+};
+
+export const useSwapCanisterClient = async (identity? : Identity) => {
+  const agent = await getAgent(identity);
+  return {
+    actor: Actor.createActor(SwapCanisterFactory, {
+      agent,
+      canisterId: swapCanisterId,
+    }),
+    methods: {
+      getAllTokensInfo: "getAllTokensInfo",
+      total_token_contributed_e8s_and_total_participants: "total_token_contributed_e8s_and_total_participants",
+      getParticipationDetails: "getParticipationDetails",
+      participate_in_token_swap: "participate_in_token_swap",
+      getTokenSwapType: "getTokenSwapType"
     },
   };
 };

@@ -51,7 +51,7 @@ const CreateWorld = () => {
 
   const {
     mutateAsync: mutateData,
-    isLoading: isDataLoading,
+    isPending: isDataLoading,
     isError: isDataError,
     isSuccess: isDataSuccess,
     error: dataError,
@@ -59,7 +59,7 @@ const CreateWorld = () => {
 
   const {
     mutateAsync: onUploadWorld,
-    isLoading: isUploadLoading,
+    isPending: isUploadLoading,
     error: uploadError,
   } = useCreateWorldUpload();
 
